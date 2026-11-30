@@ -6,6 +6,7 @@ import { mesajKuyrugaEkle, otomatikMesajAcik } from "@/modules/mesaj/servis";
 import { KullaniciHatasi } from "@/lib/islem";
 import { belgeDonustur, belgeOnayla } from "@/modules/satis/servis";
 import type { OlayToplayici } from "@/eklentiler/olaylar";
+import { takipAdresi } from "@/lib/kargo-takip";
 
 type B = Parameters<typeof belgeOnayla>[1];
 
@@ -33,6 +34,9 @@ export type HazirlikSiparisi = {
   belgeTuru: string | null;
   kargoFirmasi: string | null;
   takipNo: string | null;
+  kargoGonderiId: string | null;
+  kargoEtiketUrl: string | null;
+  kargoTakipUrl: string | null;
   satirlar: HazirlikSatiri[];
 };
 
@@ -43,7 +47,7 @@ export type HazirlikSiparisi = {
 export async function hazirlikListesi(tx: Tx, { kargolananlar = false }: { kargolananlar?: boolean } = {}): Promise<HazirlikSiparisi[]> {
   const r = (await tx.execute(sql`
     select es.id, m.ad as kanal, m.platform, es.uzak_no, es.musteri, es.tarih, es.hazirlik, es.belge_id, b.tur as belge_turu,
-           es.kargo_firmasi, es.takip_no,
+           es.kargo_firmasi, es.takip_no, es.kargo_gonderi_id, es.kargo_etiket_url, es.kargo_takip_url,
            coalesce(json_agg(json_build_object('urunId', bs.urun_id, 'ad', coalesce(u.ad, bs.aciklama), 'stokKodu', u.stok_kodu,
                     'barkod', u.barkod, 'miktar', bs.miktar::float) order by bs.sira) filter (where bs.id is not null), '[]') as satirlar
     from erp.eticaret_siparisleri es
@@ -68,6 +72,9 @@ export async function hazirlikListesi(tx: Tx, { kargolananlar = false }: { kargo
     belge_turu: string | null;
     kargo_firmasi: string | null;
     takip_no: string | null;
+    kargo_gonderi_id: string | null;
+    kargo_etiket_url: string | null;
+    kargo_takip_url: string | null;
     satirlar: HazirlikSatiri[];
   }[];
   return r.map((x) => ({
@@ -82,6 +89,9 @@ export async function hazirlikListesi(tx: Tx, { kargolananlar = false }: { kargo
     belgeTuru: x.belge_turu,
     kargoFirmasi: x.kargo_firmasi,
     takipNo: x.takip_no,
+    kargoGonderiId: x.kargo_gonderi_id,
+    kargoEtiketUrl: x.kargo_etiket_url,
+    kargoTakipUrl: x.kargo_takip_url ?? takipAdresi(x.kargo_firmasi, x.takip_no),
     satirlar: x.satirlar,
   }));
 }
@@ -169,7 +179,9 @@ export async function durumDegistir(
         firmaId: s.firmaId,
         kanal: "otomatik",
         alici: c?.telefon,
-        metin: `${s.uzakNo ? `#${s.uzakNo} numaralı ` : ""}siparişiniz ${firma} ile kargoya verildi.${takip ? ` Takip no: ${takip}` : ""}`,
+        metin: `${s.uzakNo ? `#${s.uzakNo} numaralı ` : ""}siparişiniz ${firma} ile kargoya verildi.${takip ? ` Takip no: ${takip}` : ""}${
+          (s.kargoTakipUrl ?? takipAdresi(firma, takip)) ? ` ${s.kargoTakipUrl ?? takipAdresi(firma, takip)}` : ""
+        }`,
         kaynak: "kargo",
         cariId: s.cariId,
         kullaniciId: k.kullanici.id,

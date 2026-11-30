@@ -136,6 +136,8 @@ export const eticaretUrunEslesmeleri = erp.table(
   ],
 );
 
+export type Teslimat = { ad: string; telefon: string | null; eposta: string | null; adres: string; il: string | null; ilce: string | null; postaKodu?: string | null };
+
 export const eticaretSiparisleri = erp.table(
   "eticaret_siparisleri",
   {
@@ -169,6 +171,14 @@ export const eticaretSiparisleri = erp.table(
     paketlenmeAt: timestamp("paketlenme_at", { withTimezone: true }),
     kargoFirmasi: text("kargo_firmasi"),
     takipNo: text("takip_no"),
+    /** Kanalın bildirdiği teslimat adresi (kargo etiketi için) */
+    teslimat: jsonb("teslimat").$type<Teslimat>(),
+    /** Kargo entegrasyonu (Geliver): gönderi kimliği, etiket, takip bağlantısı, son durum, ücret */
+    kargoGonderiId: text("kargo_gonderi_id"),
+    kargoEtiketUrl: text("kargo_etiket_url"),
+    kargoTakipUrl: text("kargo_takip_url"),
+    kargoDurum: text("kargo_durum"),
+    kargoUcretKurus: integer("kargo_ucret_kurus"),
     ...zamanDamgalari,
   },
   (t) => [
@@ -329,4 +339,57 @@ export const aiKullanim = erp.table(
     ciktiToken: integer("cikti_token").notNull().default(0),
   },
   (t) => [uniqueIndex("ai_kullanim_firma_gun_uq").on(t.firmaId, t.gun)],
+);
+
+/* ======================================================================
+ * Dış muhasebe aktarımı (Paraşüt): onaylanan faturalar kuyruğa girer, arka planda gönderilir.
+ * ====================================================================== */
+export const disAktarimlar = erp.table(
+  "dis_aktarimlar",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    /** parasut */
+    hedef: text("hedef").notNull(),
+    belgeId: uuid("belge_id")
+      .notNull()
+      .references(() => belgeler.id, { onDelete: "cascade" }),
+    /** beklemede | aktarildi | hata */
+    durum: text("durum").notNull().default("beklemede"),
+    uzakId: text("uzak_id"),
+    hata: text("hata"),
+    denemeSayisi: integer("deneme_sayisi").notNull().default(0),
+    sonrakiDeneme: timestamp("sonraki_deneme", { withTimezone: true }).notNull().defaultNow(),
+    aktarildiAt: timestamp("aktarildi_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("dis_aktarimlar_belge_uq").on(t.hedef, t.belgeId),
+    index("dis_aktarimlar_bekleyen_idx").on(t.firmaId, t.sonrakiDeneme).where(sql`${t.durum} = 'beklemede'`),
+  ],
+);
+
+/* ======================================================================
+ * Bulut yedekleri (Google Drive): her gece alınan yedeklerin kaydı.
+ * ====================================================================== */
+export const yedekler = erp.table(
+  "yedekler",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    /** google_drive */
+    hedef: text("hedef").notNull(),
+    dosyaAdi: text("dosya_adi").notNull(),
+    uzakId: text("uzak_id"),
+    boyut: integer("boyut"),
+    /** basarili | hata */
+    durum: text("durum").notNull(),
+    hata: text("hata"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("yedekler_firma_idx").on(t.firmaId, t.createdAt)],
 );

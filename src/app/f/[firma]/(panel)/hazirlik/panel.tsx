@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Package, PackageCheck, Printer, ScanBarcode, Truck, X } from "lucide-react";
+import { Check, ExternalLink, Package, PackageCheck, Printer, ScanBarcode, Tag, Truck, X } from "lucide-react";
 import { Dugme, Rozet } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { hazirlikEylemi } from "./eylemler";
+import { hazirlikEylemi, kargoEtiketEylemi, kargoIptalEylemi } from "./eylemler";
 
 type Satir = { urunId: string | null; ad: string; stokKodu: string | null; barkod: string | null; miktar: number };
 type Siparis = {
@@ -19,6 +19,10 @@ type Siparis = {
   belgeTuru: string | null;
   kargoFirmasi: string | null;
   takipNo: string | null;
+  kargoGonderiId: string | null;
+  kargoEtiketUrl: string | null;
+  kargoTakipUrl: string | null;
+  etiketlenebilir: boolean;
   satirlar: Satir[];
 };
 
@@ -44,7 +48,17 @@ function bip(dogru: boolean) {
   }
 }
 
-export function HazirlikPaneli({ siparisler, taban, yazabilir }: { siparisler: Siparis[]; taban: string; yazabilir: boolean }) {
+export function HazirlikPaneli({
+  siparisler,
+  taban,
+  yazabilir,
+  kargo: kargoEnt,
+}: {
+  siparisler: Siparis[];
+  taban: string;
+  yazabilir: boolean;
+  kargo: { bagli: boolean; test: boolean };
+}) {
   const router = useRouter();
   const [sekme, setSekme] = useState<Siparis["hazirlik"]>("bekliyor");
   const [secili, setSecili] = useState<Set<string>>(new Set());
@@ -72,6 +86,28 @@ export function HazirlikPaneli({ siparisler, taban, yazabilir }: { siparisler: S
         setPaketlenen(null);
         router.refresh();
       }
+    });
+  }
+
+  const etiketAdaylari = seciliListe.filter((s) => s.etiketlenebilir && !s.kargoGonderiId);
+
+  function etiketAl() {
+    baslat(async () => {
+      const r = await kargoEtiketEylemi(etiketAdaylari.map((s) => s.id));
+      setMesaj({ ok: r.ok, metin: r.mesaj ?? (r.ok ? "Tamam" : "Etiket alınamadı") });
+      if (r.ok) {
+        setSecili(new Set());
+        router.refresh();
+      }
+    });
+  }
+
+  function etiketIptal(id: string) {
+    if (!confirm("Kargo etiketi iptal edilsin mi?")) return;
+    baslat(async () => {
+      const r = await kargoIptalEylemi(id);
+      setMesaj({ ok: r.ok, metin: r.mesaj ?? (r.ok ? "Etiket iptal edildi." : "İptal edilemedi") });
+      if (r.ok) router.refresh();
     });
   }
 
@@ -134,6 +170,18 @@ export function HazirlikPaneli({ siparisler, taban, yazabilir }: { siparisler: S
                 {sekme === "bekliyor" && (
                   <Dugme boyut="kucuk" disabled={!seciliListe.length || bekliyor} onClick={() => gonder(seciliListe.map((s) => s.id), "toplandi")}>
                     <Check /> Toplandı
+                  </Dugme>
+                )}
+                {kargoEnt.bagli && (sekme === "toplandi" || sekme === "paketlendi") && (
+                  <Dugme
+                    boyut="kucuk"
+                    tur="ikincil"
+                    disabled={!etiketAdaylari.length || bekliyor}
+                    title={seciliListe.length && !etiketAdaylari.length ? "Seçili siparişlerin etiketi alınmış ya da pazaryeri kargosuyla gidiyor" : undefined}
+                    onClick={etiketAl}
+                  >
+                    <Tag /> {bekliyor ? "Etiket alınıyor…" : `Kargo etiketi al${etiketAdaylari.length ? ` (${etiketAdaylari.length})` : ""}`}
+                    {kargoEnt.test && <span className="ml-1 rounded bg-warning/30 px-1 text-[10px]">TEST</span>}
                   </Dugme>
                 )}
                 {sekme === "paketlendi" && (
@@ -205,6 +253,25 @@ export function HazirlikPaneli({ siparisler, taban, yazabilir }: { siparisler: S
                           {adet.toLocaleString("tr-TR")} adet{s.tarih ? ` · ${new Date(s.tarih).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}
                           {s.kargoFirmasi ? ` · ${s.kargoFirmasi}${s.takipNo ? ` ${s.takipNo}` : ""}` : ""}
                         </span>
+                        {(s.kargoEtiketUrl || s.kargoTakipUrl) && (
+                          <span className="flex items-center gap-2">
+                            {s.kargoEtiketUrl && (
+                              <a href={s.kargoEtiketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary underline">
+                                <Printer className="h-3 w-3" /> Etiket
+                              </a>
+                            )}
+                            {s.kargoTakipUrl && (
+                              <a href={s.kargoTakipUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline">
+                                <ExternalLink className="h-3 w-3" /> Takip
+                              </a>
+                            )}
+                            {yazabilir && s.kargoGonderiId && sekme !== "kargolandi" && (
+                              <button type="button" className="underline" onClick={() => etiketIptal(s.id)}>
+                                İptal
+                              </button>
+                            )}
+                          </span>
+                        )}
                         {yazabilir && (sekme === "bekliyor" || sekme === "toplandi") && (
                           <Dugme boyut="kucuk" tur="cerceve" onClick={() => setPaketlenen(s.id)}>
                             <ScanBarcode /> Paketle

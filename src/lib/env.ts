@@ -46,6 +46,9 @@ const semasi = z.object({
   SWIPEUP_KOPRU_ANAHTARI: z.string().min(32).optional(),
   /** Yapay zekâ asistanı (Anthropic Claude API). Boşsa asistan kapalıdır. */
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** Google Drive yedeği için uygulamanın OAuth istemcisi (Google Cloud Console → Kimlik bilgileri) */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
   ANTHROPIC_BASE_URL: z.string().url().default("https://api.anthropic.com"),
   /** Firma başına günlük asistan isteği sınırı */

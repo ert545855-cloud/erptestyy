@@ -87,6 +87,8 @@ export type OrtakSiparis = {
     vergiNo?: string | null;
     vergiDairesi?: string | null;
   };
+  /** Teslimat (kargo) adresi; verilmezse müşteri bilgisi kullanılır */
+  teslimat?: { ad: string; telefon?: string | null; adres: string; il?: string | null; ilce?: string | null; postaKodu?: string | null } | null;
   satirlar: OrtakSatir[];
   /** Kargo, hizmet bedeli gibi ürünsüz satırlar */
   ekSatirlar: { ad: string; toplamTl: number; vergiTl?: number; kdvOrani?: number | null }[];
@@ -101,6 +103,8 @@ export interface Kanal {
   yardim: string[];
   kimlikAlanlari: KimlikAlani[];
   kimlikSemasi: z.ZodType<Kimlik>;
+  /** Formdan gelen yeni kimliğe, eski kimlikten korunacak alanları (ör. OAuth belirteçleri) ekler */
+  kimlikBirlestir?(yeni: Kimlik, eski: Kimlik): Kimlik;
   /** Fiyat gönderimi destekleniyor mu */
   fiyatGonderir: boolean;
   /** Anında sipariş için webhook adresi gösterilsin mi */

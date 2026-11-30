@@ -1,20 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { headers } from "next/headers";
-import ExcelJS from "exceljs";
-import { getTableColumns, type Table } from "drizzle-orm";
-import {
-  belgeler,
-  belgeSatirlari,
-  cariHareketler,
-  cariler,
-  depolar,
-  kasaHareketleri,
-  kasaHesaplari,
-  kategoriler,
-  stokHareketleri,
-  tahsilatOdemeler,
-  urunler,
-} from "@/db/schema";
+import { tumVeriExcel } from "@/modules/yedek/tum-veri";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
 import { bugunIso } from "@/lib/tarih";
 
@@ -28,40 +14,7 @@ export async function GET(req: NextRequest) {
   const k = await kiraciGetir(slug);
   if (!izinVar(k, "ayarlar")) return NextResponse.json({ hata: "Yetkiniz yok" }, { status: 403 });
 
-  const tablolar: [string, Table][] = [
-    ["Ürünler", urunler],
-    ["Kategoriler", kategoriler],
-    ["Depolar", depolar],
-    ["Stok hareketleri", stokHareketleri],
-    ["Cariler", cariler],
-    ["Cari hareketler", cariHareketler],
-    ["Tahsilat-Ödemeler", tahsilatOdemeler],
-    ["Belgeler", belgeler],
-    ["Belge satırları", belgeSatirlari],
-    ["Kasa hesapları", kasaHesaplari],
-    ["Kasa hareketleri", kasaHareketleri],
-  ];
-
-  const wb = new ExcelJS.Workbook();
-  wb.creator = "ERP KVKK dışa aktarma";
-  await kiraciOku(k, async (tx) => {
-    for (const [ad, t] of tablolar) {
-      const sutunlar = Object.values(getTableColumns(t)).map((c) => c.name);
-      const satirlar = (await tx.select().from(t).limit(200_000)) as Record<string, unknown>[];
-      const ws = wb.addWorksheet(ad);
-      ws.addRow(sutunlar).font = { bold: true };
-      const anahtarlar = Object.keys(getTableColumns(t));
-      for (const r of satirlar) {
-        ws.addRow(anahtarlar.map((a) => {
-          const v = r[a];
-          if (v instanceof Date) return v;
-          if (v !== null && typeof v === "object") return JSON.stringify(v);
-          return v as string | number | boolean | null;
-        }));
-      }
-    }
-  });
-  const b = Buffer.from(await wb.xlsx.writeBuffer());
+  const b = await kiraciOku(k, (tx) => tumVeriExcel(tx, "ERP KVKK dışa aktarma"));
   return new NextResponse(new Uint8Array(b), {
     headers: {
       "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

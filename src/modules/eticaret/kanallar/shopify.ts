@@ -51,6 +51,7 @@ type ShSiparis = {
   currentTotalPriceSet: Para;
   customer: { displayName: string | null } | null;
   billingAddress: { name: string | null; company: string | null; address1: string | null; address2: string | null; city: string | null; province: string | null; zip: string | null; phone: string | null } | null;
+  shippingAddress?: { name: string | null; address1: string | null; address2: string | null; city: string | null; province: string | null; zip: string | null; phone: string | null } | null;
   lineItems: {
     nodes: {
       name: string;
@@ -89,6 +90,16 @@ export function shopifySiparisi(s: ShSiparis): OrtakSiparis {
       il: f?.province || f?.city || null,
       ilce: f?.province ? f.city : null,
     },
+    teslimat: s.shippingAddress?.address1
+      ? {
+          ad: s.shippingAddress.name || f?.name || "",
+          telefon: s.shippingAddress.phone || f?.phone || s.phone,
+          adres: [s.shippingAddress.address1, s.shippingAddress.address2].filter(Boolean).join(" "),
+          il: s.shippingAddress.province || s.shippingAddress.city,
+          ilce: s.shippingAddress.province ? s.shippingAddress.city : null,
+          postaKodu: s.shippingAddress.zip,
+        }
+      : null,
     satirlar: s.lineItems.nodes.map((l) => ({
       uzakUrunId: l.product?.id ?? "",
       uzakVaryasyonId: l.variant?.id ?? "",
@@ -131,6 +142,7 @@ const SIPARIS_SORGUSU = `query Siparisler($sonra: String, $q: String) {
       currentTotalPriceSet { shopMoney { amount } }
       customer { displayName }
       billingAddress { name company address1 address2 city province zip phone }
+      shippingAddress { name address1 address2 city province zip phone }
       lineItems(first: 100) {
         nodes {
           name sku quantity

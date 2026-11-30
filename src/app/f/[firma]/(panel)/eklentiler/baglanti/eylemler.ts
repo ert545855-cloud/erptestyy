@@ -11,6 +11,7 @@ import { hesapGetir, hesapHatasi, hesapKaydet, kimlikCoz, type Vt } from "@/modu
 import { servisHaritasi } from "@/modules/baglanti/servisler";
 import type { KimlikDegerleri } from "@/modules/baglanti/tanim";
 import { hemenGonder } from "@/modules/mesaj/servis";
+import { bekleyenleriAktar, gecmisiKuyrugaEkle, yenidenDene } from "@/modules/muhasebe/servis";
 
 async function hazirla(turHam: FormDataEntryValue | null, eylem: "goruntule" | "duzenle") {
   const servis = servisHaritasi.get(String(turHam ?? ""));
@@ -83,5 +84,36 @@ export async function testMesajiEylemi(_: IslemSonucu | null, fd: FormData): Pro
     await hemenGonder(vt, { firmaId: k.firma.id, kanal, alici: g.telefon, metin: g.metin, kaynak: "manuel", kullaniciId: k.kullanici.id });
     revalidatePath("/f/[firma]/eklentiler/baglanti/[tur]", "page");
     return "Mesaj gönderildi.";
+  }).then(sonuc);
+}
+
+/* ------------------------------ Paraşüt aktarımı ------------------------------ */
+
+const aralikSemasi = z.object({
+  baslangic: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Başlangıç tarihi seçin"),
+  bitis: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Bitiş tarihi seçin"),
+});
+
+/** Seçilen aralıktaki onaylı faturaları Paraşüt kuyruğuna ekler ve ilk partiyi hemen gönderir */
+export async function parasutGecmisEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = aralikSemasi.parse({ baslangic: fd.get("baslangic"), bitis: fd.get("bitis") });
+    const { k, vt } = await hazirla("parasut", "duzenle");
+    const n = await vt((tx) => gecmisiKuyrugaEkle(tx, k.firma.id, a.baslangic, a.bitis));
+    const r = n > 0 ? await bekleyenleriAktar(vt, 15) : { aktarilan: 0, hatali: 0 };
+    revalidatePath("/f/[firma]/eklentiler/baglanti/[tur]", "page");
+    if (n === 0) return "Bu aralıkta aktarılmamış onaylı fatura yok.";
+    return `${n} fatura kuyruğa alındı; ${r.aktarilan} tanesi hemen aktarıldı${r.hatali ? `, ${r.hatali} hata` : ""}. Kalanlar birkaç dakika içinde gider.`;
+  }).then(sonuc);
+}
+
+export async function parasutYenidenEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const { vt } = await hazirla("parasut", "duzenle");
+    const id = z.string().uuid().optional().parse((fd.get("id") as string | null) || undefined);
+    await vt((tx) => yenidenDene(tx, id));
+    const r = await bekleyenleriAktar(vt, 15);
+    revalidatePath("/f/[firma]/eklentiler/baglanti/[tur]", "page");
+    return `${r.aktarilan} fatura aktarıldı${r.hatali ? `, ${r.hatali} yine hata verdi` : ""}.`;
   }).then(sonuc);
 }

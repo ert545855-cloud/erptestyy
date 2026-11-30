@@ -2,7 +2,7 @@ import { kiraciIslemi } from "@/db";
 import { epostaKuyrugaEkle } from "@/modules/eposta/servis";
 import { eq, sql } from "drizzle-orm";
 import { eticaretMagazalari } from "@/db/schema";
-import { degisenUrunler, hakedisleriAl, hataYaz, magazaGetir, siparisleriAl, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
+import { degisenUrunler, hakedisleriAl, hataYaz, kimlikSakla, magazaGetir, siparisleriAl, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
 import type { Kanal } from "@/modules/eticaret/kanal";
 import { KANALLAR } from "@/modules/eticaret/kanallar";
 import type { EklentiTanimi } from "../tipler";
@@ -32,6 +32,7 @@ export function kanalEklentisi(kanal: Kanal): EklentiTanimi {
         const m = await vt((tx) => magazaGetir(tx, kanal.platform));
         if (!m?.aktif || !m.stokGonder) return;
         await stokGonder(vt, m, kanal, v.urunIdleri).catch((e: Error) => hataYaz(vt, m.id, `Stok gönderilemedi: ${e.message}`));
+        await kimlikSakla(vt, m).catch(() => undefined);
       },
     },
 
@@ -72,6 +73,7 @@ export function kanalEklentisi(kanal: Kanal): EklentiTanimi {
           hatalar.push(`Hakedişler alınamadı: ${(e as Error).message}`);
         }
       }
+      await kimlikSakla(b.vt, m).catch(() => undefined);
       const hata = hatalar.join(" · ") || null;
       // Hata ilk kez ortaya çıktığında haber ver (her 5 dakikada bir değil)
       if (hata && !m.sonHata) {

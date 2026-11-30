@@ -5,10 +5,11 @@ import { hesapGetir, kimlikCoz } from "@/modules/baglanti/servis";
 import { servisHaritasi } from "@/modules/baglanti/servisler";
 import { sonMesajlar } from "@/modules/mesaj/servis";
 import { sonEbelgeler } from "@/modules/ebelge/servis";
+import { aktarimOzeti, sonAktarimlar } from "@/modules/muhasebe/servis";
 import { Kart, KartAciklama, KartAdi, KartBaslik, KartIcerik, Rozet, SayfaBasligi, Tablo, TB, TBaslik, TGovde, TH, TSatir, Uyari } from "@/components/ui";
 import { tl } from "@/lib/para";
-import { tarihSaatYazi } from "@/lib/tarih";
-import { BaglantiFormu, BaglantiIslemleri, TestMesajiFormu } from "../formlar";
+import { bugunIso, gunEkle, tarihSaatYazi, tarihYazi } from "@/lib/tarih";
+import { BaglantiFormu, BaglantiIslemleri, ParasutGecmisFormu, ParasutYenidenDugmesi, TestMesajiFormu } from "../formlar";
 
 export async function generateMetadata({ params }: { params: Promise<{ tur: string }> }) {
   return { title: servisHaritasi.get((await params).tur)?.ad ?? "Bağlantı" };
@@ -31,6 +32,8 @@ export default async function BaglantiSayfasi({ params }: { params: Promise<{ fi
       h,
       mesajlar: h && mesajServisi ? await sonMesajlar(tx, { kanal: servis.tur === "netgsm" ? "sms" : "whatsapp", limit: 30 }) : [],
       ebelgeler: h && servis.tur === "nilvera" ? await sonEbelgeler(tx, 30) : [],
+      aktarimlar: h && servis.tur === "parasut" ? await sonAktarimlar(tx, 50) : [],
+      aktarimSayilari: h && servis.tur === "parasut" ? await aktarimOzeti(tx) : {},
     };
   });
   const degerler: Record<string, string> = {};
@@ -100,6 +103,37 @@ export default async function BaglantiSayfasi({ params }: { params: Promise<{ fi
                 </KartBaslik>
               </Kart>
             )}
+            {servis.tur === "geliver" && (
+              <Kart>
+                <KartBaslik>
+                  <KartAdi>Nasıl çalışır?</KartAdi>
+                </KartBaslik>
+                <KartIcerik className="space-y-2 text-sm text-muted-foreground">
+                  <p>Sipariş hazırlama ekranında siparişleri seçip &quot;Kargo etiketi al&quot;a basın. Kargo firmalarının fiyatları alınır, seçiminize göre (en ucuz, en hızlı ya da belirli firma) etiket satın alınır.</p>
+                  <p>Etiket (PDF) ve takip bağlantısı sipariş kartında görünür. Kargo paketi teslim alınca sipariş kendiliğinden &quot;Kargoya verildi&quot; olur ve SMS/WhatsApp bağlıysa müşteriye takip numarası gider.</p>
+                  <p>Trendyol, Hepsiburada ve N11 siparişlerinin etiketi o pazaryerinin anlaşmalı kargosuyla, pazaryeri panelinden alınır.</p>
+                </KartIcerik>
+              </Kart>
+            )}
+            {servis.tur === "parasut" && v.h && duzenler && (
+              <Kart>
+                <KartBaslik>
+                  <KartAdi>Geçmiş faturaları aktar</KartAdi>
+                  <KartAciklama>
+                    Bağlantıdan sonra onaylanan faturalar kendiliğinden gider. Daha önceki faturalar için tarih aralığı seçin; aynı fatura iki kez aktarılmaz.
+                  </KartAciklama>
+                </KartBaslik>
+                <KartIcerik className="space-y-3">
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <Rozet tur="basari">{v.aktarimSayilari.aktarildi ?? 0} aktarıldı</Rozet>
+                    <Rozet tur="uyari">{v.aktarimSayilari.beklemede ?? 0} kuyrukta</Rozet>
+                    <Rozet tur={(v.aktarimSayilari.hata ?? 0) > 0 ? "tehlike" : "gri"}>{v.aktarimSayilari.hata ?? 0} hata</Rozet>
+                  </div>
+                  <ParasutGecmisFormu varsayilanBaslangic={gunEkle(bugunIso(), -30)} bugun={bugunIso()} />
+                  {(v.aktarimSayilari.hata ?? 0) > 0 && <ParasutYenidenDugmesi />}
+                </KartIcerik>
+              </Kart>
+            )}
             {servis.tur === "nilvera" && (
               <Kart>
                 <KartBaslik>
@@ -140,6 +174,46 @@ export default async function BaglantiSayfasi({ params }: { params: Promise<{ fi
                         <Rozet tur={DURUM[m.durum as keyof typeof DURUM]?.[1] ?? "gri"} title={m.hata ?? undefined}>
                           {DURUM[m.durum as keyof typeof DURUM]?.[0] ?? m.durum}
                         </Rozet>
+                      </TH>
+                    </TSatir>
+                  ))}
+                </TGovde>
+              </Tablo>
+            </div>
+          )}
+
+          {servis.tur === "parasut" && v.aktarimlar.length > 0 && (
+            <div className="lg:col-span-2">
+              <h2 className="mb-2 font-semibold">Son aktarımlar</h2>
+              <Tablo>
+                <TBaslik>
+                  <TSatir>
+                    <TB>Fatura</TB>
+                    <TB>Tarih</TB>
+                    <TB>Tür</TB>
+                    <TB className="text-right">Tutar</TB>
+                    <TB>Durum</TB>
+                  </TSatir>
+                </TBaslik>
+                <TGovde>
+                  {v.aktarimlar.map((a) => (
+                    <TSatir key={a.id}>
+                      <TH>
+                        <Link href={`${k.taban}/belgeler/${a.belgeId}`} className="hover:underline">
+                          {a.belgeNo}
+                        </Link>
+                      </TH>
+                      <TH className="whitespace-nowrap">{tarihYazi(a.tarih)}</TH>
+                      <TH>{a.yon === "satis" ? "Satış" : "Alış"}</TH>
+                      <TH className="text-right tabular-nums">{tl(a.toplam)}</TH>
+                      <TH>
+                        <span className="flex items-center gap-2">
+                          <Rozet tur={a.durum === "aktarildi" ? (a.hata ? "uyari" : "basari") : a.durum === "hata" ? "tehlike" : "gri"} title={a.hata ?? undefined}>
+                            {a.durum === "aktarildi" ? "Paraşüt'te" : a.durum === "hata" ? "Hata" : `Kuyrukta${a.deneme ? ` (${a.deneme}. deneme)` : ""}`}
+                          </Rozet>
+                          {a.hata && <span className="max-w-xs truncate text-xs text-muted-foreground" title={a.hata}>{a.hata}</span>}
+                          {a.durum === "hata" && duzenler && <ParasutYenidenDugmesi id={a.id} etiket="Tekrar" />}
+                        </span>
                       </TH>
                     </TSatir>
                   ))}

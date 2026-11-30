@@ -54,12 +54,23 @@ const DURUM = {
   hata: ["Hata", "tehlike"],
 } as const;
 
+const YETKI_MESAJI: Record<string, { tur: "basari" | "hata" | "uyari"; metin: string }> = {
+  ok: { tur: "basari", metin: "İdeasoft yetkisi alındı; senkron başladı. Şimdi ürünleri içe aktarabilirsiniz." },
+  reddedildi: { tur: "uyari", metin: "İdeasoft'ta yetki verilmedi." },
+  gecersiz: { tur: "hata", metin: "Yetki isteğinin süresi dolmuş ya da başka bir oturuma ait; tekrar deneyin." },
+  "once-kaydet": { tur: "uyari", metin: "Önce mağaza bilgilerini kaydedin, sonra yetki verin." },
+  hata: { tur: "hata", metin: "İdeasoft belirteç vermedi; Client ID/Secret ve yönlendirme adresini kontrol edin." },
+};
+
 export default async function KanalSayfasi({
   params,
+  searchParams,
 }: {
   params: Promise<{ firma: string; platform: string }>;
+  searchParams: Promise<{ yetki?: string }>;
 }) {
   const p = await params;
+  const yetkiSonucu = YETKI_MESAJI[(await searchParams).yetki ?? ""];
   const kanal = kanalHaritasi.get(p.platform);
   if (!kanal) notFound();
   const k = await kiraciGetir(p.firma);
@@ -90,6 +101,15 @@ export default async function KanalSayfasi({
       // Çözülemeyen eski kayıt: alanlar boş gösterilir, kullanıcı yeniden girer
     }
   }
+  const yardim = kanal.yardim.map((y) => y.replace("{DONUS}", `${env().APP_URL.replace(/\/$/, "")}/api/eticaret/${kanal.platform}/donus`));
+  let oauthYetkili = false;
+  if (m && kanal.platform === "ideasoft") {
+    try {
+      oauthYetkili = !!kimlikCoz(m).yenileme;
+    } catch {
+      oauthYetkili = false;
+    }
+  }
   const alanlar = kanal.kimlikAlanlari.map(({ ad, etiket, tip, ipucu, acik, istegeBagli }) => ({ ad, etiket, tip, ipucu, acik, istegeBagli }));
 
   return (
@@ -107,6 +127,31 @@ export default async function KanalSayfasi({
           {kanal.ad} eklentisi kapalı; Eklentiler sayfasından açın (Pro ve
           İşletme paketlerinde).
         </Uyari>
+      )}
+      {yetkiSonucu && (
+        <Uyari tur={yetkiSonucu.tur} className="mb-4">
+          {yetkiSonucu.metin}
+        </Uyari>
+      )}
+      {m && kanal.platform === "ideasoft" && (
+        <Kart className="mb-4">
+          <KartIcerik className="flex flex-wrap items-center justify-between gap-3 pt-6">
+            <div className="text-sm">
+              <b>İdeasoft yetkisi:</b>{" "}
+              {oauthYetkili ? <Rozet tur="basari">verildi</Rozet> : <Rozet tur="uyari">bekleniyor</Rozet>}
+              <p className="mt-1 text-muted-foreground">
+                {oauthYetkili
+                  ? "Yetki 2 ayda bir kendiliğinden yenilenir. Mağaza yöneticisi değiştiyse yeniden verebilirsiniz."
+                  : "Mağaza bilgileri kayıtlı. Senkronun başlaması için İdeasoft'ta mağaza yöneticisi olarak onay verin."}
+              </p>
+            </div>
+            {duzenler && (
+              <a href={`/api/eticaret/ideasoft/yetki?firma=${encodeURIComponent(p.firma)}`} className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+                {oauthYetkili ? "Yetkiyi yenile" : "İdeasoft'ta yetki ver"}
+              </a>
+            )}
+          </KartIcerik>
+        </Kart>
       )}
       {m?.sonHata && (
         <Uyari tur="hata" className="mb-4">
@@ -163,7 +208,7 @@ export default async function KanalSayfasi({
                   platform={kanal.platform}
                   kanalAdi={kanal.ad}
                   alanlar={alanlar}
-                  yardim={kanal.yardim}
+                  yardim={yardim}
                   fiyatGonderir={kanal.fiyatGonderir}
                   mevcut={null}
                   depolar={veri.depolar}
@@ -334,7 +379,7 @@ export default async function KanalSayfasi({
                     platform={kanal.platform}
                     kanalAdi={kanal.ad}
                     alanlar={alanlar}
-                    yardim={kanal.yardim}
+                    yardim={yardim}
                     fiyatGonderir={kanal.fiyatGonderir}
                     mevcut={
                       m

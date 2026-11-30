@@ -13,6 +13,7 @@ import {
   tahminleriYenile,
   hataYaz,
   kimlikCoz,
+  kimlikSakla,
   magazaAyarSemasi,
   magazaGetir,
   magazaKaydet,
@@ -59,7 +60,8 @@ export async function kanalKaydetEylemi(_: IslemSonucu | null, fd: FormData): Pr
       const yeni = String(fd.get(a.ad) ?? "").trim();
       ham[a.ad] = yeni || (a.acik ? "" : (eski[a.ad] ?? ""));
     }
-    const kimlik = kanal.kimlikSemasi.parse(ham);
+    const yeniKimlik = kanal.kimlikSemasi.parse(ham);
+    const kimlik = kanal.kimlikBirlestir ? kanal.kimlikBirlestir(yeniKimlik, eski) : yeniKimlik;
     // Kaydetmeden önce bağlantıyı dene: yanlış anahtar kaydedilmesin
     const test = await kanal.baglantiTesti(kimlik, m?.ayarlar ?? {});
     await kiraciIslemiYap("eklentiler", "duzenle", (tx) =>
@@ -87,7 +89,8 @@ export async function kanalIslemEylemi(_: IslemSonucu | null, fd: FormData): Pro
         }
         case "stok_gonder": {
           if (!m.stokGonder && !m.fiyatGonder) throw new KullaniciHatasi("Ayarlarda stok ya da fiyat gönderimi kapalı.");
-          const r = await stokGonder(vt, { ...m, sonStokSenkron: null }, kanal);
+          const kopya = { ...m, sonStokSenkron: null };
+          const r = await stokGonder(vt, kopya, kanal).finally(() => kimlikSakla(vt, kopya).catch(() => undefined));
           return r.gonderilen ? `${r.gonderilen} ürün ${kanal.ad}'da güncellendi.` : `${kanal.ad} zaten güncel.`;
         }
         case "siparis_al":
@@ -121,6 +124,8 @@ export async function kanalIslemEylemi(_: IslemSonucu | null, fd: FormData): Pro
     } catch (e) {
       if (islemTuru !== "kapat" && islemTuru !== "ac") await hataYaz(vt, m.id, (e as Error).message).catch(() => undefined);
       throw e;
+    } finally {
+      await kimlikSakla(vt, m).catch(() => undefined);
     }
   }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
 }

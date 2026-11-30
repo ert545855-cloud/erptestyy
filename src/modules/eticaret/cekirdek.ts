@@ -30,13 +30,34 @@ export const magazaAyarSemasi = z.object({
 /* ------------------------------ Mağaza kaydı ------------------------------ */
 
 /** Mağazanın çözülmüş kimlik bilgileri (eski WooCommerce kayıtlarıyla uyumlu) */
+const kimlikOnbellek = new WeakMap<object, { k: Kimlik; once: string }>();
+
 export function kimlikCoz(m: Pick<Magaza, "kimlikSifreli" | "anahtarSifreli" | "gizliSifreli" | "siteUrl">): Kimlik {
+  const o = kimlikOnbellek.get(m);
+  if (o) return o.k;
+  let k: Kimlik;
   try {
-    if (m.kimlikSifreli) return JSON.parse(coz(m.kimlikSifreli)) as Kimlik;
-    return { siteUrl: m.siteUrl, anahtar: m.anahtarSifreli ? coz(m.anahtarSifreli) : "", gizli: m.gizliSifreli ? coz(m.gizliSifreli) : "" };
+    k = m.kimlikSifreli
+      ? (JSON.parse(coz(m.kimlikSifreli)) as Kimlik)
+      : { siteUrl: m.siteUrl, anahtar: m.anahtarSifreli ? coz(m.anahtarSifreli) : "", gizli: m.gizliSifreli ? coz(m.gizliSifreli) : "" };
   } catch {
     throw new KullaniciHatasi("Kayıtlı bağlantı bilgileri okunamadı (şifreleme anahtarı değişmiş olabilir). Bağlantı bilgilerini yeniden girip kaydedin.");
   }
+  kimlikOnbellek.set(m, { k, once: JSON.stringify(k) });
+  return k;
+}
+
+/**
+ * Kanal işlemi sırasında kimlik değiştiyse (ör. OAuth belirteci yenilendi) şifreli olarak saklar.
+ * kimlikCoz aynı mağaza nesnesi için aynı kimlik nesnesini verir; işlem sonunda bu çağrılır.
+ */
+export async function kimlikSakla(vt: Vt, m: Pick<Magaza, "id">) {
+  const o = kimlikOnbellek.get(m);
+  if (!o) return;
+  const simdi = JSON.stringify(o.k);
+  if (simdi === o.once) return;
+  await vt((tx) => tx.update(eticaretMagazalari).set({ kimlikSifreli: sifrele(simdi) }).where(eq(eticaretMagazalari.id, m.id)));
+  o.once = simdi;
 }
 
 export async function magazaGetir(tx: Tx, platform: string): Promise<Magaza | null> {
@@ -293,6 +314,23 @@ function oranYakinlastir(oran: number, oranlar: number[]): number {
  * Müşteri e-postasıyla (yoksa vergi numarasıyla) cari bulunur, yoksa açılır. Ürünü eşleşmeyen satır varsa
  * belge taslak bırakılır. Döndürür: oluşturulan belge kimliği ya da null (alınmadı / zaten vardı).
  */
+/** Kargo etiketi için teslimat adresi (kanal ayrıca vermediyse müşteri adresi) */
+export function teslimatBilgisi(s: OrtakSiparis) {
+  const t = s.teslimat;
+  const ad = (t?.ad || s.musteri.ad || "").slice(0, 200);
+  const adres = (t?.adres || s.musteri.adres || "").slice(0, 500);
+  if (!ad && !adres) return null;
+  return {
+    ad,
+    telefon: (t?.telefon || s.musteri.telefon || null)?.slice(0, 40) ?? null,
+    eposta: s.musteri.eposta?.slice(0, 200) ?? null,
+    adres,
+    il: (t ? t.il : s.musteri.il)?.slice(0, 100) ?? null,
+    ilce: (t ? t.ilce : s.musteri.ilce)?.slice(0, 100) ?? null,
+    postaKodu: t?.postaKodu?.slice(0, 20) ?? null,
+  };
+}
+
 export async function siparisIsle(tx: Tx, m: Magaza, s: OrtakSiparis): Promise<string | null> {
   if (!s.alinir) {
     await tx.update(eticaretSiparisleri).set({ uzakDurum: s.durum }).where(and(eq(eticaretSiparisleri.magazaId, m.id), eq(eticaretSiparisleri.uzakId, s.uzakId)));
@@ -309,6 +347,7 @@ export async function siparisIsle(tx: Tx, m: Magaza, s: OrtakSiparis): Promise<s
       musteri: s.musteri.ad || s.musteri.eposta || null,
       toplamKurus: Math.round(s.toplamTl * 100),
       tarih: s.tarih,
+      teslimat: teslimatBilgisi(s),
       ...tahminiKesinti(m.ayarlar, Math.round(s.toplamTl * 100), s.tarih),
     })
     .onConflictDoNothing()

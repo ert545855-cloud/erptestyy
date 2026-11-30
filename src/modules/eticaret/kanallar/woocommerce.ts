@@ -33,6 +33,17 @@ export function wooSiparisi(s: WooSiparis): OrtakSiparis {
       il: s.billing.city || null,
       ilce: s.billing.state || null,
     },
+    teslimat: s.shipping?.address_1
+      ? {
+          ad: [s.shipping.first_name, s.shipping.last_name].filter(Boolean).join(" ").trim() || ad,
+          telefon: s.shipping.phone || s.billing.phone || null,
+          adres: [s.shipping.address_1, s.shipping.address_2].filter(Boolean).join(" "),
+          // Türkiye kurulumlarında state il kodudur (TR34), city ilçedir
+          il: s.shipping.state || s.shipping.city || null,
+          ilce: s.shipping.state ? s.shipping.city || null : null,
+          postaKodu: s.shipping.postcode || null,
+        }
+      : null,
     satirlar: s.line_items.map((l) => ({
       uzakUrunId: String(l.product_id),
       uzakVaryasyonId: l.variation_id ? String(l.variation_id) : "",

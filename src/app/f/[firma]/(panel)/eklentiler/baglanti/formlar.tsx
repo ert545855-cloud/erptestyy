@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { GonderDugmesi, IslemFormu } from "@/components/istemci";
 import { Alan, Girdi, Secim } from "@/components/ui";
-import { baglantiIslemEylemi, baglantiKaydetEylemi, testMesajiEylemi } from "./eylemler";
+import { baglantiIslemEylemi, baglantiKaydetEylemi, parasutGecmisEylemi, parasutYenidenEylemi, testMesajiEylemi } from "./eylemler";
 
 export type BaglantiAlaniUi = {
   ad: string;
@@ -103,6 +103,44 @@ export function TestMesajiFormu({ tur }: { tur: string }) {
           </div>
           <GonderDugmesi boyut="kucuk" bekleme="Gönderiliyor…">
             Gönder
+          </GonderDugmesi>
+        </>
+      )}
+    </IslemFormu>
+  );
+}
+
+/** Geçmiş faturaları Paraşüt'e aktarma */
+export function ParasutGecmisFormu({ varsayilanBaslangic, bugun }: { varsayilanBaslangic: string; bugun: string }) {
+  return (
+    <IslemFormu eylem={parasutGecmisEylemi} className="space-y-3">
+      {({ hatalar }) => (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Alan etiket="Başlangıç" hata={hatalar.baslangic?.[0]}>
+              <Girdi type="date" name="baslangic" defaultValue={varsayilanBaslangic} max={bugun} required />
+            </Alan>
+            <Alan etiket="Bitiş" hata={hatalar.bitis?.[0]}>
+              <Girdi type="date" name="bitis" defaultValue={bugun} max={bugun} required />
+            </Alan>
+          </div>
+          <GonderDugmesi boyut="kucuk" bekleme="Aktarılıyor…">
+            Faturaları aktar
+          </GonderDugmesi>
+        </>
+      )}
+    </IslemFormu>
+  );
+}
+
+export function ParasutYenidenDugmesi({ id, etiket = "Hatalıları yeniden dene" }: { id?: string; etiket?: string }) {
+  return (
+    <IslemFormu eylem={parasutYenidenEylemi} className="inline">
+      {() => (
+        <>
+          {id && <input type="hidden" name="id" value={id} />}
+          <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Deneniyor…">
+            {etiket}
           </GonderDugmesi>
         </>
       )}

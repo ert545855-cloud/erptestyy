@@ -115,6 +115,7 @@ export type WooSiparis = {
   payment_method_title?: string;
   billing: { first_name: string; last_name: string; company: string; email: string; phone: string; address_1: string; address_2: string; city: string; state: string; postcode: string };
   line_items: { id: number; name: string; product_id: number; variation_id: number; sku: string; quantity: number; total: string; total_tax: string }[];
+  shipping?: { first_name: string; last_name: string; company: string; address_1: string; address_2: string; city: string; state: string; postcode: string; phone?: string } | null;
   shipping_lines: { method_title: string; total: string; total_tax: string }[];
   fee_lines: { name: string; total: string; total_tax: string }[];
 };

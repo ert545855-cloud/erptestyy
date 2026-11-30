@@ -10,6 +10,9 @@ import { kanalEklentileri } from "./satis-kanali";
 import { smsEklentisi, whatsappEklentisi } from "./mesajlasma";
 import { efaturaEklentisi } from "./efatura";
 import { asistanEklentisi } from "./asistan";
+import { kargoEklentisi } from "./kargo";
+import { parasutEklentisi } from "./parasut";
+import { driveYedekEklentisi } from "./drive-yedek";
 
 /** Kurulu tüm eklentiler. Yeni eklenti eklemek için buraya ekleyin. */
 export const EKLENTILER: EklentiTanimi[] = [
@@ -25,6 +28,9 @@ export const EKLENTILER: EklentiTanimi[] = [
   whatsappEklentisi,
   efaturaEklentisi,
   asistanEklentisi,
+  kargoEklentisi,
+  parasutEklentisi,
+  driveYedekEklentisi,
 ];
 
 export const eklentiHaritasi = new Map(EKLENTILER.map((e) => [e.kod, e]));
