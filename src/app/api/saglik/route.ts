@@ -11,7 +11,12 @@ export async function GET() {
   try {
     await sistemIslemi((tx) => tx.execute(sql`select 1`));
     return NextResponse.json({ durum: "ok", veritabani: "ok", sureMs: Date.now() - bas, zaman: new Date().toISOString() });
-  } catch {
-    return NextResponse.json({ durum: "hata", veritabani: "erisilemiyor" }, { status: 503 });
+  } catch (e) {
+    // Bağlantı adresini ve şifreyi asla döndürme; yalnızca hata kodu ve kısa mesaj.
+    const neden = (e as { cause?: unknown })?.cause ?? e;
+    const hata = neden as { code?: string; message?: string };
+    const mesaj = String(hata?.message ?? "bilinmeyen").replace(/postgres(ql)?:\/\/\S+/gi, "[gizli]").slice(0, 200);
+    console.error("[saglik] veritabanı erişilemiyor:", hata?.code ?? "", mesaj);
+    return NextResponse.json({ durum: "hata", veritabani: "erisilemiyor", kod: hata?.code ?? null, mesaj }, { status: 503 });
   }
 }
