@@ -127,3 +127,79 @@ export type SuSikayet = {
 export type SuIslemKaydi = { id: string; admin: string; action: string; target?: string | null; detail?: string; at: number; targetUser?: { username: string } | null };
 
 export type SuBakim = { on: boolean; message?: string; until?: number | null; at?: number };
+
+export type SuKisa = { id: string; username: string; name: string; avatar?: string | null };
+
+export type SuSiparis = {
+  id: string;
+  code: string;
+  title: string;
+  kind: "coins" | "plus" | string;
+  amount: number;
+  coins?: number;
+  status: "pending" | "paid" | "approved" | "rejected" | "refunded" | string;
+  channel?: "apple" | "google" | null;
+  sender?: string;
+  test?: boolean;
+  at: number;
+  closedAt?: number;
+  note?: string;
+  user: SuKullanici | null;
+};
+
+export type SuOdeme = {
+  id: string;
+  kind?: "store" | string;
+  coins?: number;
+  amount: number;
+  iban?: string;
+  name?: string;
+  status: "pending" | "paid" | "rejected" | string;
+  at: number;
+  note?: string;
+  user: SuKisa | null;
+  refundReview?: number;
+};
+
+export type SuDogrulama = {
+  id: string;
+  status: string;
+  at: number;
+  selfie?: string;
+  poseInfo?: { text?: string };
+  note?: string;
+  user: (SuKullanici & { photos?: string[]; avatar?: string }) | null;
+};
+
+export type SuItiraz = { id: string; text: string; status: string; at: number; note?: string; ban?: { reason?: string; until?: number | null }; user: SuKullanici | null };
+
+export type SuTespit = {
+  id: string;
+  kind?: string;
+  reason: string;
+  level?: "high" | "low" | string;
+  text?: string;
+  status: string;
+  at: number;
+  user: SuKullanici | null;
+  to?: { username: string }[];
+  context?: { id: string; text: string; from?: string; flagged?: boolean }[];
+  userFlags?: number;
+};
+
+export type SuDestekOzet = {
+  id: string;
+  no: number;
+  categoryLabel: string;
+  subject: string;
+  status: string;
+  statusLabel: string;
+  at: number;
+  lastAt: number;
+  last: string;
+  lastFrom?: string;
+  adminUnread?: boolean;
+  user: SuKisa | null;
+};
+
+export type SuDestek = SuDestekOzet & { msgs: { id: string; from: "user" | "admin" | string; by?: string; text: string; at: number }[] };

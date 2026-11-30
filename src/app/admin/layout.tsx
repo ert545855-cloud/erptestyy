@@ -10,18 +10,32 @@ export default async function AdminYerlesimi({ children }: { children: React.Rea
   const t = env().TENANT_MODE === "subdomain" ? "" : "/admin";
   return (
     <div className="min-h-dvh">
-      <header className="border-b bg-sidebar">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 text-sm">
-          <span className="font-semibold">SwipeVerse · Süper Admin</span>
-          <Link href={`${t}/`} className="text-muted-foreground hover:text-foreground">Özet</Link>
-          <Link href={`${t}/firmalar`} className="text-muted-foreground hover:text-foreground">Firmalar</Link>
-          <Link href={`${t}/paketler`} className="text-muted-foreground hover:text-foreground">Paketler</Link>
-          <Link href={`${t}/swipeup`} className="text-muted-foreground hover:text-foreground">SwipeUp</Link>
-          <span className="ml-auto text-muted-foreground">{a.eposta}</span>
-          <TemaDugmesi />
+      <header className="sticky top-0 z-30 border-b bg-sidebar/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 text-sm">
+          <span className="shrink-0 font-semibold">
+            Süper Admin
+            <span className="hidden font-normal text-muted-foreground sm:inline"> · SwipeVerse</span>
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden truncate text-muted-foreground md:inline">{a.eposta}</span>
+            <TemaDugmesi />
+          </div>
         </div>
+        {/* Telefonda yana kayan sekme çubuğu */}
+        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2 text-sm [scrollbar-width:none]">
+          {[
+            ["/", "Özet"],
+            ["/firmalar", "Firmalar"],
+            ["/paketler", "Paketler"],
+            ["/swipeup", "SwipeUp"],
+          ].map(([yol, ad]) => (
+            <Link key={yol} href={`${t}${yol}`} className="shrink-0 rounded-full border px-3 py-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground">
+              {ad}
+            </Link>
+          ))}
+        </nav>
       </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</main>
     </div>
   );
 }

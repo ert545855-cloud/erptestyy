@@ -17,12 +17,12 @@ export default async function SwipeUpOzet() {
 
   const bekleyenler = [
     { ad: "Açık şikayet", n: v.reportsOpen, yol: "/sikayetler" },
-    { ad: "İtiraz", n: v.appealsOpen },
-    { ad: "Doğrulama bekleyen", n: v.verifyOpen },
-    { ad: "Otomatik tespit", n: v.flagsOpen },
-    { ad: "Destek talebi", n: v.supportOpen },
-    { ad: "Bekleyen sipariş", n: v.ordersOpen },
-    { ad: "Kazanç ödemesi", n: v.payoutsOpen },
+    { ad: "İtiraz", n: v.appealsOpen, yol: "/itirazlar" },
+    { ad: "Doğrulama bekleyen", n: v.verifyOpen, yol: "/dogrulama" },
+    { ad: "Otomatik tespit", n: v.flagsOpen, yol: "/moderasyon" },
+    { ad: "Destek talebi", n: v.supportOpen, yol: "/destek" },
+    { ad: "Bekleyen sipariş", n: v.ordersOpen, yol: "/siparisler" },
+    { ad: "Kazanç ödemesi", n: v.payoutsOpen, yol: "/odemeler" },
     { ad: "İstemci hatası", n: v.errorsOpen },
   ];
 
@@ -68,7 +68,7 @@ export default async function SwipeUpOzet() {
         <Kart className="lg:col-span-2">
           <KartBaslik>
             <KartAdi>Bekleyen işler</KartAdi>
-            <KartAciklama>Şikayetler buradan sonuçlandırılır; diğerleri SwipeUp panelinde</KartAciklama>
+            <KartAciklama>Tıklayıp ilgili bölümde sonuçlandırın</KartAciklama>
           </KartBaslik>
           <KartIcerik>
             <ul className="grid gap-2 sm:grid-cols-2">

@@ -81,3 +81,106 @@ export async function suBakimEylemi(_: IslemSonucu | null, fd: FormData): Promis
     return on ? "Bakım modu açıldı: uygulama kullanıcılara kapalı" : "Bakım modu kapatıldı";
   }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
 }
+
+/** Jeton / SwipeUp+ tanımla (hediye ya da ödeme karşılığı) */
+export async function suTanimlaEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const g = z
+      .object({
+        id: kimlik,
+        coins: z.coerce.number().int().min(-100000).max(100000).default(0),
+        plusDays: z.coerce.number().int().min(0).max(3650).default(0),
+        kind: z.enum(["gift", "pay"]),
+        amount: z.coerce.number().min(0).max(1_000_000).default(0),
+        note: z.string().trim().max(200).optional(),
+      })
+      .parse({
+        id: fd.get("id"),
+        coins: fd.get("coins") || 0,
+        plusDays: fd.get("plusDays") || 0,
+        kind: fd.get("kind"),
+        amount: fd.get("amount") || 0,
+        note: fd.get("note") || undefined,
+      });
+    if (!g.coins && !g.plusDays) throw new SwipeUpHatasi("Jeton ya da SwipeUp+ günü girin.");
+    await swipeup(`users/${g.id}/grant`, { method: "POST", govde: g, kullanici: a.eposta });
+  }, "Tanımlandı; kullanıcıya bildirim gitti");
+}
+
+/** Havale siparişini onayla / reddet */
+export async function suSiparisEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const id = kimlik.parse(fd.get("id"));
+    const approve = z.enum(["onayla", "reddet"], { error: "Karar seçilmedi" }).parse(fd.get("karar")) === "onayla";
+    await swipeup(`orders/${id}`, { method: "POST", govde: { approve, note: String(fd.get("note") ?? "").slice(0, 300) }, kullanici: a.eposta });
+    return approve ? "Sipariş onaylandı, ürün tanımlandı" : "Sipariş reddedildi";
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
+}
+
+/** Kazanç ödeme talebi: ödendi / reddet */
+export async function suOdemeEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const id = kimlik.parse(fd.get("id"));
+    const paid = z.enum(["odendi", "reddet"], { error: "Karar seçilmedi" }).parse(fd.get("karar")) === "odendi";
+    await swipeup(`payouts/${id}`, { method: "POST", govde: { paid, note: String(fd.get("note") ?? "").slice(0, 300) }, kullanici: a.eposta });
+    return paid ? "Ödendi olarak işaretlendi" : "Talep reddedildi, tutar bakiyeye döndü";
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
+}
+
+/** Profil doğrulama başvurusu */
+export async function suDogrulamaEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const id = kimlik.parse(fd.get("id"));
+    const approve = z.enum(["onayla", "reddet"], { error: "Karar seçilmedi" }).parse(fd.get("karar")) === "onayla";
+    await swipeup(`verifications/${id}`, { method: "POST", govde: { approve, note: String(fd.get("note") ?? "").slice(0, 200) }, kullanici: a.eposta });
+    return approve ? "Profil doğrulandı" : "Başvuru reddedildi";
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
+}
+
+/** Yasak itirazı */
+export async function suItirazEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const id = kimlik.parse(fd.get("id"));
+    const accept = z.enum(["kabul", "ret"], { error: "Karar seçilmedi" }).parse(fd.get("karar")) === "kabul";
+    await swipeup(`appeals/${id}`, { method: "POST", govde: { accept, note: String(fd.get("note") ?? "").slice(0, 500) }, kullanici: a.eposta });
+    return accept ? "İtiraz kabul edildi, hesap açıldı" : "İtiraz reddedildi";
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
+}
+
+/** Otomatik moderasyon kaydı */
+export async function suTespitEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const g = z
+      .object({
+        id: kimlik,
+        action: z.enum(["dismiss", "warn", "delete", "suspend", "ban"]),
+        note: z.string().trim().max(300).optional(),
+        days: z.coerce.number().int().min(1).max(365).optional(),
+      })
+      .parse({ id: fd.get("id"), action: fd.get("action"), note: fd.get("note") || undefined, days: fd.get("days") || undefined });
+    await swipeup(`flags/${g.id}`, { method: "POST", govde: g, kullanici: a.eposta });
+  }, "Kayıt sonuçlandırıldı");
+}
+
+/** Destek talebine cevap / durum */
+export async function suDestekEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const a = await superAdminGerekli();
+    const id = kimlik.parse(fd.get("id"));
+    const metin = String(fd.get("text") ?? "").trim();
+    const islemTuru = z.enum(["cevap", "kapat"]).parse(fd.get("islem"));
+    if (islemTuru === "kapat" && !metin) {
+      await swipeup(`support/${id}/status`, { method: "POST", govde: { status: "closed" }, kullanici: a.eposta });
+      return "Talep kapatıldı";
+    }
+    if (metin.length < 2) throw new SwipeUpHatasi("Cevap yazın.");
+    await swipeup(`support/${id}/reply`, { method: "POST", govde: { text: metin.slice(0, 3000), close: islemTuru === "kapat" }, kullanici: a.eposta });
+    return islemTuru === "kapat" ? "Cevaplandı ve kapatıldı" : "Cevap gönderildi";
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
+}

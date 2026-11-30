@@ -13,6 +13,12 @@ export default async function SwipeUpYerlesimi({ children }: { children: React.R
     ["", "Genel bakış"],
     ["/kullanicilar", "Kullanıcılar"],
     ["/sikayetler", "Şikayetler"],
+    ["/moderasyon", "Moderasyon"],
+    ["/itirazlar", "İtirazlar"],
+    ["/dogrulama", "Doğrulama"],
+    ["/destek", "Destek"],
+    ["/siparisler", "Siparişler"],
+    ["/odemeler", "Ödemeler"],
     ["/duyuru", "Bildirim gönder"],
     ["/kayit", "İşlem kaydı"],
   ] as const;
@@ -25,9 +31,9 @@ export default async function SwipeUpYerlesimi({ children }: { children: React.R
             {env().SWIPEUP_URL.replace(/^https?:\/\//, "")} · işlemler SwipeUp işlem kaydına adınızla düşer
           </p>
         </div>
-        <nav className="flex flex-wrap gap-1 rounded-full border p-1 text-sm">
+        <nav className="-mx-1 flex max-w-full gap-1 overflow-x-auto rounded-full border p-1 text-sm [scrollbar-width:none]">
           {bolumler.map(([yol, ad]) => (
-            <Link key={yol} href={`${t}${yol}`} className="rounded-full px-3 py-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground">
+            <Link key={yol} href={`${t}${yol}`} className="shrink-0 rounded-full px-3 py-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground">
               {ad}
             </Link>
           ))}
