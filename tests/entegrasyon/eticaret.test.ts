@@ -63,7 +63,7 @@ function sahteWoo(url: string, init?: RequestInit): Response {
 }
 
 /* ---------------------------- Sahte pazaryerleri ---------------------------- */
-const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+const json = (v: unknown, durum = 200) => new Response(JSON.stringify(v), { status: durum, headers: { "content-type": "application/json" } });
 const basic = (a: string, b: string) => `Basic ${Buffer.from(`${a}:${b}`).toString("base64")}`;
 const ms = Date.now();
 
@@ -184,7 +184,12 @@ function sahteN11(u: URL, init?: RequestInit): Response {
 const shopifyIstekleri: { sorgu: string; degiskenler: Record<string, unknown> }[] = [];
 function sahteShopify(u: URL, init?: RequestInit): Response {
   const h = init?.headers as Record<string, string>;
-  if (u.hostname !== "kahveci.myshopify.com" || h["X-Shopify-Access-Token"] !== "shpat_" + "c".repeat(32)) return new Response("{}", { status: 401 });
+  if (u.hostname === "kahveci.myshopify.com" && u.pathname === "/admin/oauth/access_token") {
+    const p = new URLSearchParams(String(init?.body));
+    if (p.get("grant_type") !== "client_credentials" || p.get("client_id") !== "a".repeat(32) || p.get("client_secret") !== "shpss_" + "s".repeat(32)) return json({ error: "invalid_client" }, 401);
+    return json({ access_token: "shpat_cc_erisim", scope: "read_products", expires_in: 86399 });
+  }
+  if (u.hostname !== "kahveci.myshopify.com" || !["shpat_" + "c".repeat(32), "shpat_cc_erisim"].includes(h["X-Shopify-Access-Token"]!)) return new Response("{}", { status: 401 });
   const { query, variables } = JSON.parse(String(init?.body)) as { query: string; variables: Record<string, unknown> };
   shopifyIstekleri.push({ sorgu: query, degiskenler: variables });
   const para = (v: string) => ({ shopMoney: { amount: v } });
@@ -446,6 +451,17 @@ d("e-ticaret ve site izleme", () => {
     expect(await woo.siparisleriAl(vtA, m, n11)).toEqual({ alinan: 1, hatali: 0 });
     const [kayit] = await vtA((tx) => tx.select().from(s.eticaretSiparisleri).where(eq(s.eticaretSiparisleri.magazaId, m.id)));
     expect(kayit).toMatchObject({ uzakNo: "N11-9", durum: "aktarildi", toplamKurus: 29000 });
+  });
+
+  it("Shopify: Dev Dashboard uygulamasının Client ID/Secret'ı ile 24 saatlik belirteç alır", async () => {
+    const kanal = kanallar.kanalHaritasi.get("shopify")!;
+    expect(kanal.kimlikSemasi.safeParse({ magaza: "kahveci", clientId: "", clientSecret: "", token: "" }).success).toBe(false);
+    const kimlik = kanal.kimlikSemasi.parse({ magaza: "kahveci", clientId: "a".repeat(32), clientSecret: "shpss_" + "s".repeat(32), token: "" });
+    expect(kimlik.token).toBeUndefined();
+    expect((await kanal.baglantiTesti(kimlik, {})).bilgi).toContain("Kahveci");
+    expect(kimlik.erisim).toBe("shpat_cc_erisim");
+    expect(Number(kimlik.bitis)).toBeGreaterThan(Date.now() + 23 * 3600_000);
+    await expect(kanal.baglantiTesti({ magaza: "kahveci", clientId: "b".repeat(32), clientSecret: "yanlis-gizli-anahtar" }, {})).rejects.toThrow(/Client ID/);
   });
 
   it("Shopify: konumu bağlanırken kaydeder, stoku idempotent mutasyonla yazar, ödenmemiş siparişi almaz", async () => {
