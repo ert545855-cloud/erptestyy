@@ -2,14 +2,9 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { TabloSutunu } from "./pdf";
 
-export async function tabloExcel(p: {
-  baslik: string;
-  sutunlar: TabloSutunu[];
-  satirlar: Record<string, unknown>[];
-}): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = "ERP";
-  wb.created = new Date();
+type Sayfa = { baslik: string; sutunlar: TabloSutunu[]; satirlar: Record<string, unknown>[]; not?: string };
+
+function sayfaEkle(wb: ExcelJS.Workbook, p: Sayfa) {
   const ws = wb.addWorksheet(p.baslik.slice(0, 31).replace(/[\\/*?:[\]]/g, " "));
   ws.columns = p.sutunlar.map((s) => ({
     header: s.baslik,
@@ -37,7 +32,23 @@ export async function tabloExcel(p: {
     }
     ws.addRow(satir);
   }
-  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: p.sutunlar.length } };
+  if (p.sutunlar.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: p.sutunlar.length } };
+  if (p.not) {
+    ws.addRow({});
+    ws.addRow({ [p.sutunlar[0]!.anahtar]: p.not }).font = { italic: true, color: { argb: "FF666666" } };
+  }
+}
+
+export async function tabloExcel(p: Sayfa): Promise<Buffer> {
+  return cokluTabloExcel([p]);
+}
+
+/** Birden çok sayfalı Excel çalışma kitabı (ör. mali müşavir ay sonu paketi) */
+export async function cokluTabloExcel(sayfalar: Sayfa[]): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "ERP";
+  wb.created = new Date();
+  for (const s of sayfalar) sayfaEkle(wb, s);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 

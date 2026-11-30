@@ -128,21 +128,30 @@ export const davetSemasi = z.object({
   rolId: z.string().uuid("Rol seçin"),
 });
 
+/** Mali müşavire verilen salt okunur rol (kullanıcı limitine sayılmaz) */
+export const MUSAVIR_ROLU = "muhasebe";
+
 export async function kullaniciDavetEt(
   tx: Tx,
   k: B,
   g: z.output<typeof davetSemasi>,
   davetAdresi: (token: string) => string,
 ) {
-  if (k.paket.kullaniciLimiti !== null) {
-    const [aktif] = await tx.select({ n: count() }).from(uyelikler).where(eq(uyelikler.aktif, true));
-    const [bekleyen] = await tx.select({ n: count() }).from(davetler).where(and(isNull(davetler.kabulAt), sql`${davetler.sonGecerlilik} > now()`));
-    if ((aktif?.n ?? 0) + (bekleyen?.n ?? 0) >= k.paket.kullaniciLimiti) {
-      throw new AyarHatasi(`Paketinizin kullanıcı limiti (${k.paket.kullaniciLimiti}) dolu. Paketinizi yükseltin.`);
-    }
-  }
   const [rol] = await tx.select({ ad: roller.ad, kod: roller.kod }).from(roller).where(eq(roller.id, g.rolId));
   if (!rol) throw new AyarHatasi("Rol bulunamadı");
+  // Mali müşavir (salt okunur muhasebe rolü) kullanıcı limitine sayılmaz
+  if (k.paket.kullaniciLimiti !== null && rol.kod !== MUSAVIR_ROLU) {
+    const muhasebeHaric = sql`${roller.kod} <> ${MUSAVIR_ROLU}`;
+    const [aktif] = await tx.select({ n: count() }).from(uyelikler).innerJoin(roller, eq(roller.id, uyelikler.rolId)).where(and(eq(uyelikler.aktif, true), muhasebeHaric));
+    const [bekleyen] = await tx
+      .select({ n: count() })
+      .from(davetler)
+      .innerJoin(roller, eq(roller.id, davetler.rolId))
+      .where(and(isNull(davetler.kabulAt), sql`${davetler.sonGecerlilik} > now()`, muhasebeHaric));
+    if ((aktif?.n ?? 0) + (bekleyen?.n ?? 0) >= k.paket.kullaniciLimiti) {
+      throw new AyarHatasi(`Paketinizin kullanıcı limiti (${k.paket.kullaniciLimiti}) dolu. Paketinizi yükseltin. (Mali müşavir limite sayılmaz.)`);
+    }
+  }
   if (rol.kod === "sahip") throw new AyarHatasi("Sahip rolü davetle verilemez");
 
   const zatenUye = await tx

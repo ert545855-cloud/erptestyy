@@ -57,6 +57,13 @@
       "when": 1796061554110,
       "tag": "0007_iletisim_ve_ebelge",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796062913932,
+      "tag": "0008_bayi_portali",
+      "breakpoints": true
     }
   ]
 }

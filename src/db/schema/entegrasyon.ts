@@ -288,3 +288,30 @@ export const odemeLinkleri = erp.table(
   },
   (t) => [uniqueIndex("odeme_linkleri_anahtar_uq").on(t.anahtarOzeti), index("odeme_linkleri_firma_idx").on(t.firmaId, t.createdAt)],
 );
+
+/** B2B bayi portalı: cariye özel, giriş gerektirmeyen gizli bağlantıyla sipariş ve ekstre ekranı */
+export const bayiler = erp.table(
+  "bayiler",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    cariId: uuid("cari_id")
+      .notNull()
+      .references(() => cariler.id),
+    /** Liste fiyatından iskonto yüzdesi × 100 (12,5% → 1250) */
+    iskontoX100: integer("iskonto_x100").notNull().default(0),
+    minSiparisKurus: integer("min_siparis_kurus").notNull().default(0),
+    /** Stok miktarı yerine yalnız var/yok gösterilsin mi */
+    stokGizle: boolean("stok_gizle").notNull().default(true),
+    aktif: boolean("aktif").notNull().default(true),
+    /** Bağlantı anahtarı her yenilemede değişir (eski bağlantı geçersiz olur) */
+    anahtarSurum: integer("anahtar_surum").notNull().default(1),
+    anahtarOzeti: text("anahtar_ozeti").notNull(),
+    sonGiris: timestamp("son_giris", { withTimezone: true }),
+    kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
+    ...zamanDamgalari,
+  },
+  (t) => [uniqueIndex("bayiler_cari_uq").on(t.firmaId, t.cariId), uniqueIndex("bayiler_anahtar_uq").on(t.anahtarOzeti)],
+);

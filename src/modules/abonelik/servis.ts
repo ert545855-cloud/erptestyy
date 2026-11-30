@@ -120,7 +120,7 @@ export async function paketDegistir(k: Kiraci, paketKod: string) {
     if (!a.iyzicoAbonelikRef) throw new IyzicoHatasi("Önce ödeme yöntemi ekleyerek abone olun");
     // Kullanıcı limiti kontrolü (düşürmede)
     if (p.kullaniciLimiti !== null) {
-      const [n] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from erp.uyelikler where firma_id = ${k.firma.id} and aktif`) as unknown as { n: number }[];
+      const [n] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from erp.uyelikler u join erp.roller r on r.id = u.rol_id where u.firma_id = ${k.firma.id} and u.aktif and r.kod <> 'muhasebe'`) as unknown as { n: number }[];
       if ((n?.n ?? 0) > p.kullaniciLimiti) throw new IyzicoHatasi(`Bu pakete geçmek için aktif kullanıcı sayısını ${p.kullaniciLimiti}'e düşürün`);
     }
     const planRef = a.periyot === "yillik" ? p.iyzicoYillikPlanRef : p.iyzicoAylikPlanRef;

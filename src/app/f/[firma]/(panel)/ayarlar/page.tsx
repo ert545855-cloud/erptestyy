@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { Palette, Users, ShieldCheck, Mail, FileLock2, History, ChevronRight } from "lucide-react";
+import { Palette, Users, ShieldCheck, Mail, FileLock2, History, ChevronRight, Calculator, Handshake } from "lucide-react";
 import { firmalar } from "@/db/schema";
 import { kiraciGetir, kiraciOku, izinVar, sayfaIzni } from "@/modules/kiraci/baglam";
 import { Kart, KartAdi, KartBaslik, KartIcerik, SayfaBasligi } from "@/components/ui";
@@ -16,6 +16,8 @@ export default async function Ayarlar({ params }: { params: Promise<{ firma: str
   const bolumler = [
     { yol: "/ayarlar/tema", ad: "Tema ve görünüm", aciklama: "Renk, logo, yazı tipi, köşe yuvarlaklığı", ikon: Palette, izin: izinVar(k, "ayarlar") },
     { yol: "/ayarlar/kullanicilar", ad: "Kullanıcılar", aciklama: "Davet, rol atama, pasifleştirme", ikon: Users, izin: izinVar(k, "kullanicilar") },
+    { yol: "/ayarlar/musavir", ad: "Mali müşavir", aciklama: "Müşavirinizi ücretsiz davet edin, ay sonu paketi", ikon: Calculator, izin: izinVar(k, "kullanicilar") },
+    { yol: "/ayarlar/bayiler", ad: "Bayi portalı", aciklama: "Bayilerinize kendi fiyatlarıyla sipariş ekranı", ikon: Handshake, izin: izinVar(k, "ayarlar") },
     { yol: "/ayarlar/roller", ad: "Roller ve izinler", aciklama: "Özel rol oluşturun, modül izinlerini düzenleyin", ikon: ShieldCheck, izin: izinVar(k, "kullanicilar") },
     { yol: "/ayarlar/eposta", ad: "E-posta", aciklama: "Kendi SMTP hesabınız ve e-posta şablonları", ikon: Mail, izin: izinVar(k, "ayarlar") },
     { yol: "/ayarlar/kvkk", ad: "KVKK ve veri", aciklama: "Tüm verinizi dışa aktarın, hesap kapatma", ikon: FileLock2, izin: izinVar(k, "ayarlar") },
