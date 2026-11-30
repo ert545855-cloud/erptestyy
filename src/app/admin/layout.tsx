@@ -16,6 +16,7 @@ export default async function AdminYerlesimi({ children }: { children: React.Rea
           <Link href={`${t}/`} className="text-muted-foreground hover:text-foreground">Özet</Link>
           <Link href={`${t}/firmalar`} className="text-muted-foreground hover:text-foreground">Firmalar</Link>
           <Link href={`${t}/paketler`} className="text-muted-foreground hover:text-foreground">Paketler</Link>
+          <Link href={`${t}/swipeup`} className="text-muted-foreground hover:text-foreground">SwipeUp</Link>
           <span className="ml-auto text-muted-foreground">{a.eposta}</span>
           <TemaDugmesi />
         </div>

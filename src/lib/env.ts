@@ -41,6 +41,9 @@ const semasi = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   SUPER_ADMIN_EMAILS: z.string().default(""),
   PRODUCT_NAME: z.string().default("SwipeVerse ERP"),
+  /** SwipeUp yönetimi (süper admin → SwipeUp): uygulamanın adresi ve ERP köprü anahtarı. Anahtar yoksa bölüm kapalıdır. */
+  SWIPEUP_URL: z.string().url().default("https://swipeup.live"),
+  SWIPEUP_KOPRU_ANAHTARI: z.string().min(32).optional(),
 });
 
 export type Env = z.infer<typeof semasi>;
