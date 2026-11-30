@@ -23,6 +23,7 @@ describe("mimari kurallar", () => {
       "src/app/api/cron/",
       "src/app/api/saglik/", // yalnızca "select 1"
       "src/app/api/tls-izin/", // alt alan adı varlık kontrolü (Caddy)
+      "src/app/api/eticaret/", // webhook: mağaza kimliğinden kiracıyı bulmak (iş kiracı bağlamında yapılır)
       "src/app/(site)/",
       "src/lib/auth.ts",
     ];

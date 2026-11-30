@@ -21,6 +21,8 @@ import {
   Warehouse,
   ShoppingBag,
   Search,
+  Globe,
+  Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
@@ -41,6 +43,8 @@ const IKONLAR = {
   ayarlar: Settings,
   abonelik: CreditCard,
   bildirimler: Bell,
+  web: Globe,
+  eticaret: Store,
 } as const;
 
 export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLAR; rozet?: number };
@@ -84,11 +88,14 @@ export function PanelMenu({
   // Sayfa yolu: subdomain modunda /f/slug/... olarak gelir; tabanı ve /f/slug önekini at
   const goreli = yol.replace(/^\/f\/[^/]+/, "") || "/";
 
+  // Birden çok öğe eşleşirse (/eklentiler ve /eklentiler/woocommerce) en uzun yol aktif sayılır
+  const eslesir = (y: string) => (y === "/" ? goreli === "/" : goreli === y || goreli.startsWith(`${y}/`) || goreli.startsWith(`${y}?`));
+  const aktifYol = ogeler.map((o) => o.yol).filter(eslesir).sort((a, b) => b.length - a.length)[0];
   const menu = (
     <nav className="flex flex-col gap-0.5 p-3">
       {ogeler.map((o) => {
         const Ikon = IKONLAR[o.ikon];
-        const aktif = o.yol === "/" ? goreli === "/" : goreli === o.yol || goreli.startsWith(`${o.yol}/`) || goreli.startsWith(`${o.yol}?`);
+        const aktif = o.yol === aktifYol;
         return (
           <Link
             key={o.yol + o.etiket}

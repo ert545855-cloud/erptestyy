@@ -55,6 +55,11 @@ export type EklentiTanimi = {
   };
   /** Günlük zamanlanmış görev (/api/cron/gunluk) */
   gunluk?: (b: EklentiBaglami) => Promise<void>;
+  /**
+   * 5 dakikada bir çalışan görev (/api/cron/izleme). Ağ çağrıları uzun sürebileceği için transaction AÇIK GELMEZ:
+   * veritabanı işleri için b.vt(fn) ile kısa transaction'lar açın (kiracı bağlamında, RLS altında).
+   */
+  periyodik?: (b: Omit<EklentiBaglami, "tx"> & { vt: <T>(fn: (tx: Tx) => Promise<T>) => Promise<T> }) => Promise<void>;
   /** Panel menüsüne eklenecek bağlantılar */
   menu?: { etiket: string; yol: string }[];
 };

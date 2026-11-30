@@ -15,7 +15,8 @@ export type SablonKodu =
   | "gunluk_ozet"
   | "odeme_basarisiz"
   | "deneme_bitiyor"
-  | "hesap_salt_okunur";
+  | "hesap_salt_okunur"
+  | "entegrasyon_uyari";
 
 export const SISTEM_SABLONLARI: Record<SablonKodu, { ad: string; konu: string; govde: string; degiskenler: string[] }> = {
   hos_geldin: {
@@ -71,6 +72,14 @@ export const SISTEM_SABLONLARI: Record<SablonKodu, { ad: string; konu: string; g
 <p>Ödemenizi yaptıysanız bu e-postayı dikkate almayınız.</p>
 <p>Saygılarımızla,<br>{{firma}}</p>`,
     degiskenler: ["firma", "cari", "tutar", "vade"],
+  },
+  entegrasyon_uyari: {
+    ad: "Entegrasyon uyarısı (site izleme, e-ticaret)",
+    konu: "{{baslik}}",
+    govde: `<h1>{{baslik}}</h1>
+<p>{{mesaj}}</p>
+<p><a class="dugme" href="{{baglanti}}">Ayrıntıları aç</a></p>`,
+    degiskenler: ["baslik", "mesaj", "baglanti"],
   },
   kritik_stok: {
     ad: "Kritik stok uyarısı",

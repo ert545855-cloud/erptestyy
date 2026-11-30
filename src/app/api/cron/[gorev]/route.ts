@@ -25,6 +25,7 @@ function yetkili(req: NextRequest): boolean {
  * Zamanlanmış görevler (docker-compose "cron" servisi çağırır):
  *  /api/cron/eposta  → her dakika: e-posta kuyruğu
  *  /api/cron/gunluk  → her gün 20:00: abonelik bakımı + eklentilerin günlük görevleri
+ *  /api/cron/izleme  → 5 dakikada bir: eklentilerin periyodik görevleri (site izleme, e-ticaret senkronu) + e-posta kuyruğu
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ gorev: string }> }) {
   if (!yetkili(req)) return NextResponse.json({ hata: "Yetkisiz" }, { status: 401 });
@@ -56,6 +57,43 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gor
       }
     }
     return NextResponse.json({ abonelik, eklentiGorevleri: calisan, hatalar });
+  }
+
+  if (gorev === "izleme") {
+    const isler = await sistemIslemi((tx) =>
+      tx
+        .select({ firmaId: firmalar.id, slug: firmalar.altAlanAdi, kod: firmaEklentileri.eklentiKod, ayarlar: firmaEklentileri.ayarlar })
+        .from(firmaEklentileri)
+        .innerJoin(firmalar, eq(firmalar.id, firmaEklentileri.firmaId))
+        .where(and(eq(firmaEklentileri.aktif, true), eq(firmalar.durum, "aktif"), isNull(firmalar.deletedAt))),
+    );
+    const bas = Date.now();
+    let calisan = 0;
+    const hatalar: string[] = [];
+    // Aynı anda 4 firma; toplam süre 4 dakikayı geçerse kalanlar bir sonraki tura kalır
+    const kuyruk = isler.filter((is) => eklentiHaritasi.get(is.kod)?.periyodik);
+    let i = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(4, kuyruk.length) }, async () => {
+        while (i < kuyruk.length && Date.now() - bas < 240_000) {
+          const is = kuyruk[i++]!;
+          try {
+            await eklentiHaritasi.get(is.kod)!.periyodik!({
+              firmaId: is.firmaId,
+              kullaniciId: null,
+              ayarlar: is.ayarlar,
+              adres: (y = "/") => firmaAdresi(is.slug, y),
+              vt: (fn) => kiraciIslemi({ firmaId: is.firmaId, kullaniciId: null }, fn),
+            });
+            calisan++;
+          } catch (e) {
+            hatalar.push(`${is.slug}/${is.kod}: ${(e as Error).message}`);
+          }
+        }
+      }),
+    );
+    const eposta = await kuyruguIsle(100);
+    return NextResponse.json({ eklentiGorevleri: calisan, eposta, hatalar, sureMs: Date.now() - bas });
   }
 
   return NextResponse.json({ hata: "Bilinmeyen görev" }, { status: 404 });
