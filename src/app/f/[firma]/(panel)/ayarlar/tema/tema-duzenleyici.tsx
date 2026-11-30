@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Check } from "lucide-react";
 import type { FirmaTemasi } from "@/db/schema";
-import { HAZIR_TEMALAR, YAZI_TIPLERI, temaCss } from "@/lib/tema";
+import { CAM_VARSAYILAN, HAZIR_TEMALAR, YAZI_TIPLERI, temaCss } from "@/lib/tema";
 import { Alan, Dugme, Girdi, Kart, MetinAlani, Rozet, Secim, Uyari } from "@/components/ui";
 import { temaEylemi } from "../eylemler";
 
@@ -16,6 +16,8 @@ export function TemaDuzenleyici({ baslangic, saltOkunur }: { baslangic: FirmaTem
   const router = useRouter();
   const { setTheme } = useTheme();
   const guncelle = (p: Partial<FirmaTemasi>) => setT((x) => ({ ...x, ...p }));
+  const cam = { ...CAM_VARSAYILAN, ...t.cam };
+  const camGuncelle = (p: Partial<NonNullable<FirmaTemasi["cam"]>>) => setT((x) => ({ ...x, cam: { ...CAM_VARSAYILAN, ...x.cam, ...p } }));
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
@@ -24,8 +26,61 @@ export function TemaDuzenleyici({ baslangic, saltOkunur }: { baslangic: FirmaTem
       <Kart className="space-y-5 p-5">
         <fieldset disabled={saltOkunur} className="space-y-5">
           <div>
+            <p className="mb-2 text-sm font-medium">Görünüm</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["duz", "Düz", "Klasik, sade kartlar"],
+                ["cam", "Cam", "Buzlu cam kartlar, ışıklı zemin"],
+              ] as const).map(([kod, ad, aciklama]) => {
+                const secili = (t.gorunum ?? "duz") === kod;
+                return (
+                  <button
+                    key={kod}
+                    type="button"
+                    aria-pressed={secili}
+                    onClick={() =>
+                      guncelle(
+                        kod === "cam"
+                          ? { gorunum: "cam", cam: { ...CAM_VARSAYILAN, ...t.cam }, varsayilanMod: t.varsayilanMod === "sistem" ? "koyu" : t.varsayilanMod }
+                          : { gorunum: "duz" },
+                      )
+                    }
+                    className={`relative overflow-hidden rounded-lg border p-3 text-left text-sm transition hover:bg-accent ${secili ? "ring-2 ring-primary" : ""}`}
+                  >
+                    {kod === "cam" && (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full opacity-60 blur-xl"
+                        style={{ background: "var(--primary)" }}
+                      />
+                    )}
+                    <span className="relative flex items-center gap-1 font-medium">
+                      {secili && <Check className="h-4 w-4 text-primary" />}
+                      {ad}
+                    </span>
+                    <span className="relative mt-0.5 block text-xs text-muted-foreground">{aciklama}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {t.gorunum === "cam" && (
+              <div className="mt-3 grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
+                <Alan etiket={`Bulanıklık: ${cam.bulaniklik}px`}>
+                  <input type="range" min={0} max={40} value={cam.bulaniklik} onChange={(e) => camGuncelle({ bulaniklik: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+                </Alan>
+                <Alan etiket={`Saydamlık: %${cam.opaklik}`}>
+                  <input type="range" min={2} max={30} value={cam.opaklik} onChange={(e) => camGuncelle({ opaklik: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+                </Alan>
+                <Alan etiket={`Doygunluk: %${cam.doygunluk}`}>
+                  <input type="range" min={100} max={200} step={5} value={cam.doygunluk} onChange={(e) => camGuncelle({ doygunluk: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+                </Alan>
+                <p className="text-xs text-muted-foreground sm:col-span-3">Cam görünümü koyu modda en iyi sonucu verir. Bakır ve Buz temaları bu görünüm için hazırlandı.</p>
+              </div>
+            )}
+          </div>
+          <div>
             <p className="mb-2 text-sm font-medium">Hazır temalar</p>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {Object.entries(HAZIR_TEMALAR).map(([kod, h]) => (
                 <button
                   key={kod}

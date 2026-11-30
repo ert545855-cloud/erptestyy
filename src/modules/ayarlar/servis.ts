@@ -72,6 +72,14 @@ export const temaSemasi = z.object({
     .transform((v) => v || undefined)
     .refine((v) => !v || /^https:\/\//.test(v), "Logo adresi https:// ile başlamalı"),
   ozelCss: z.string().max(5000, "Özel CSS en fazla 5000 karakter").optional(),
+  gorunum: z.enum(["duz", "cam"]).default("duz"),
+  cam: z
+    .object({
+      bulaniklik: z.coerce.number().min(0).max(40).default(16),
+      opaklik: z.coerce.number().min(2).max(30).default(6),
+      doygunluk: z.coerce.number().min(100).max(200).default(150),
+    })
+    .optional(),
 });
 
 export async function temaKaydet(tx: Tx, k: B, t: FirmaTemasi) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AlarmClock, Landmark, ReceiptText, TrendingUp } from "lucide-react";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
 import { anaSayfaOzeti } from "@/modules/raporlar/servis";
 import { CiroGrafigi } from "@/components/ciro-grafigi";
@@ -36,12 +37,28 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
       </SayfaBasligi>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Istatistik etiket="Bugünkü satış" deger={tl(o.gunlukSatisKurus)} alt={`${o.gunlukSatisAdedi} fatura`} />
-        {raporGorur && <Istatistik etiket="Bu ay ciro (KDV hariç)" deger={tl(o.buAyCiroKurus)} />}
-        {izinVar(k, "cari") && (
-          <Istatistik etiket="Vadesi geçen alacak" deger={tl(o.vadesiGecenToplamKurus)} alt={`${o.vadesiGecenler.length} cari`} />
+        <Istatistik
+          ikon={ReceiptText}
+          etiket="Bugünkü satış"
+          deger={tl(o.gunlukSatisKurus)}
+          alt={`${o.gunlukSatisAdedi} fatura`}
+          href={izinVar(k, "satis") ? `${t}/belgeler/satis` : undefined}
+        />
+        {raporGorur && (
+          <Istatistik ikon={TrendingUp} etiket="Bu ay ciro (KDV hariç)" deger={tl(o.buAyCiroKurus)} alt="Onaylı satış faturaları" href={`${t}/raporlar`} />
         )}
-        {izinVar(k, "kasa") && <Istatistik etiket="Kasa + banka toplamı" deger={tl(o.kasaToplamKurus)} />}
+        {izinVar(k, "cari") && (
+          <Istatistik
+            ikon={AlarmClock}
+            etiket="Vadesi geçen alacak"
+            deger={tl(o.vadesiGecenToplamKurus)}
+            alt={`${o.vadesiGecenler.length} cari`}
+            href={`${t}/cariler/yaslandirma`}
+          />
+        )}
+        {izinVar(k, "kasa") && (
+          <Istatistik ikon={Landmark} etiket="Kasa + banka toplamı" deger={tl(o.kasaToplamKurus)} alt="Tüm kasa ve banka hesapları" href={`${t}/kasa`} />
+        )}
       </div>
 
       {raporGorur && (

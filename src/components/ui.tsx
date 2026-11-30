@@ -207,14 +207,48 @@ export function BosDurum({ baslik, aciklama, children }: { baslik: string; acikl
   );
 }
 
-export function Istatistik({ etiket, deger, alt, className }: { etiket: string; deger: string; alt?: string; className?: string }) {
+export function Istatistik({
+  etiket,
+  deger,
+  alt,
+  className,
+  ikon: Ikon,
+  href,
+}: {
+  etiket: string;
+  deger: string;
+  alt?: string;
+  className?: string;
+  /** İsteğe bağlı simge (lucide-react) */
+  ikon?: React.ComponentType<{ className?: string }>;
+  /** Verilirse sağ üstte ilgili sayfaya giden ok düğmesi gösterilir */
+  href?: string;
+}) {
   return (
-    <Kart className={className}>
+    <Kart className={cn("relative", className)}>
       <div className="p-5">
-        <p className="text-sm text-muted-foreground">{etiket}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{deger}</p>
-        {alt && <p className="mt-1 text-xs text-muted-foreground">{alt}</p>}
+        <div className="flex items-center gap-3">
+          {Ikon && (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-primary/10 text-primary">
+              <Ikon className="h-5 w-5" />
+            </span>
+          )}
+          <p className="text-sm text-muted-foreground">{etiket}</p>
+        </div>
+        <p className={cn("font-semibold tabular-nums tracking-tight", Ikon ? "mt-4 text-3xl" : "mt-1 text-2xl")}>{deger}</p>
+        {alt && <p className={cn("text-xs text-muted-foreground", Ikon ? "mt-3 border-t pt-3" : "mt-1")}>{alt}</p>}
       </div>
+      {href && (
+        <Link
+          href={href}
+          aria-label={`${etiket} ayrıntıları`}
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border text-muted-foreground transition hover:bg-accent hover:text-foreground"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M7 17 17 7M8 7h9v9" />
+          </svg>
+        </Link>
+      )}
     </Kart>
   );
 }

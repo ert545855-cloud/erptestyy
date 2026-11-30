@@ -145,6 +145,18 @@ export type FirmaTemasi = {
   yogunluk?: "rahat" | "sikisik";
   logoUrl?: string;
   ozelCss?: string;
+  /** "duz" klasik görünüm, "cam" buzlu cam (glassmorphism) görünüm */
+  gorunum?: "duz" | "cam";
+  cam?: CamAyarlari;
+};
+
+export type CamAyarlari = {
+  /** Arka plan bulanıklığı (px, 0–40) */
+  bulaniklik?: number;
+  /** Kart saydamlığı (yüzde, 2–30) */
+  opaklik?: number;
+  /** Renk doygunluğu (yüzde, 100–200) */
+  doygunluk?: number;
 };
 
 export type FirmaSmtp = {
