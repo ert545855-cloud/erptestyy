@@ -1,0 +1,103 @@
+# Hostinger VPS (veya herhangi bir Linux sunucu) için üretim yığını.
+# Kullanım:  cp .env.example .env  →  düzenle  →  docker compose up -d --build
+#
+# Supabase kullanıyorsanız "db" servisini kaldırın (veya "docker compose --profile yerel-db" olmadan
+# çalıştırın) ve DATABASE_URL'i Supabase bağlantınıza ayarlayın.
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_TENANT_MODE: ${TENANT_MODE:-subdomain}
+        NEXT_PUBLIC_ROOT_DOMAIN: ${ROOT_DOMAIN}
+        NEXT_PUBLIC_PRODUCT_NAME: ${PRODUCT_NAME:-SwipeVerse ERP}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    expose:
+      - "3000"
+    networks: [erp]
+
+  db:
+    image: postgres:16-alpine
+    profiles: ["yerel-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanımlayın}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp_owner -d erp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [erp]
+
+  # Günlük otomatik yedek — 14 gün, 4 hafta, 6 ay saklama (yalnızca yerel veritabanı için)
+  yedek:
+    image: prodrigestivill/postgres-backup-local:16
+    profiles: ["yerel-db"]
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 14
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+    volumes:
+      - ./backups:/backups
+    networks: [erp]
+
+  # Zamanlanmış görevler: e-posta kuyruğu (her dakika) + günlük bakım (her gün 20:00 İstanbul)
+  cron:
+    image: alpine:3.20
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      TZ: Europe/Istanbul
+    command: >
+      sh -c "apk add --no-cache curl tzdata >/dev/null &&
+      echo '* * * * * curl -fsS -X POST -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron/eposta >/dev/null 2>&1' > /etc/crontabs/root &&
+      echo '0 20 * * * curl -fsS -X POST -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron/gunluk' >> /etc/crontabs/root &&
+      crond -f -l 8"
+    networks: [erp]
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ROOT_DOMAIN: ${ROOT_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [erp]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+networks:
+  erp:

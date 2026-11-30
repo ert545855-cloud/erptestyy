@@ -1,0 +1,78 @@
+import "server-only";
+import ExcelJS from "exceljs";
+import type { TabloSutunu } from "./pdf";
+
+export async function tabloExcel(p: {
+  baslik: string;
+  sutunlar: TabloSutunu[];
+  satirlar: Record<string, unknown>[];
+}): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "ERP";
+  wb.created = new Date();
+  const ws = wb.addWorksheet(p.baslik.slice(0, 31).replace(/[\\/*?:[\]]/g, " "));
+  ws.columns = p.sutunlar.map((s) => ({
+    header: s.baslik,
+    key: s.anahtar,
+    width: Math.max(12, s.baslik.length + 4),
+    style:
+      s.tip === "para"
+        ? { numFmt: '#,##0.00 "₺"' }
+        : s.tip === "tarih"
+          ? { numFmt: "dd.mm.yyyy" }
+          : s.tip === "miktar"
+            ? { numFmt: "#,##0.###" }
+            : {},
+  }));
+  ws.getRow(1).font = { bold: true };
+  ws.views = [{ state: "frozen", ySplit: 1 }];
+  for (const r of p.satirlar) {
+    const satir: Record<string, unknown> = {};
+    for (const s of p.sutunlar) {
+      const v = r[s.anahtar];
+      if (s.tip === "para") satir[s.anahtar] = v === null || v === undefined ? null : Number(v) / 100;
+      else if (s.tip === "miktar") satir[s.anahtar] = v === null || v === undefined ? null : Number(v);
+      else if (s.tip === "tarih") satir[s.anahtar] = v ? new Date(typeof v === "string" && v.length === 10 ? `${v}T00:00:00` : (v as string)) : null;
+      else satir[s.anahtar] = v ?? "";
+    }
+    ws.addRow(satir);
+  }
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: p.sutunlar.length } };
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/** Excel dosyasındaki ilk sayfayı başlık satırına göre nesne dizisine çevirir */
+export async function excelOku(dosya: ArrayBuffer, enFazla = 10_000): Promise<Record<string, string>[]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(dosya);
+  const ws = wb.worksheets[0];
+  if (!ws) return [];
+  const basliklar: string[] = [];
+  ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => {
+    basliklar[i] = String(c.text ?? "").trim();
+  });
+  const sonuc: Record<string, string>[] = [];
+  ws.eachRow((row, no) => {
+    if (no === 1 || sonuc.length >= enFazla) return;
+    const o: Record<string, string> = {};
+    let dolu = false;
+    row.eachCell({ includeEmpty: true }, (c, i) => {
+      const b = basliklar[i];
+      if (!b) return;
+      const t = String(c.text ?? "").trim();
+      if (t) dolu = true;
+      o[b] = t;
+    });
+    if (dolu) sonuc.push(o);
+  });
+  return sonuc;
+}
+
+export async function sablonExcel(basliklar: string[], ornek: (string | number)[]): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Ürünler");
+  ws.addRow(basliklar).font = { bold: true };
+  ws.addRow(ornek);
+  ws.columns.forEach((c) => (c.width = 18));
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}

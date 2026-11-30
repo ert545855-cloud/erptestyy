@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { and, count, eq, isNull, or } from "drizzle-orm";
+import { bildirimler } from "@/db/schema";
+import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
+import { PanelMenu, type MenuOgesi } from "@/components/panel-menu";
+import { temaCss } from "@/lib/tema";
+import { tarihYazi } from "@/lib/tarih";
+
+type P = { params: Promise<{ firma: string }> };
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { firma } = await params;
+  return { title: { default: "Panel", template: `%s · ${firma}` } };
+}
+
+export default async function PanelYerlesimi({ children, params }: P & { children: React.ReactNode }) {
+  const { firma } = await params;
+  const k = await kiraciGetir(firma);
+
+  const okunmamis = await kiraciOku(k, async (tx) => {
+    const [r] = await tx
+      .select({ n: count() })
+      .from(bildirimler)
+      .where(and(isNull(bildirimler.okunduAt), or(isNull(bildirimler.kullaniciId), eq(bildirimler.kullaniciId, k.kullanici.id))));
+    return r?.n ?? 0;
+  });
+
+  const ogeler: MenuOgesi[] = [{ etiket: "Ana sayfa", yol: "/", ikon: "panel" }];
+  if (izinVar(k, "satis", "olustur")) ogeler.push({ etiket: "Hızlı satış", yol: "/pos", ikon: "pos" });
+  if (izinVar(k, "stok")) {
+    ogeler.push({ etiket: "Ürünler", yol: "/urunler", ikon: "urunler" });
+    ogeler.push({ etiket: "Stok hareketleri", yol: "/stok", ikon: "stok" });
+  }
+  if (izinVar(k, "cari")) ogeler.push({ etiket: "Cariler", yol: "/cariler", ikon: "cariler" });
+  if (izinVar(k, "satis")) {
+    ogeler.push({ etiket: "Satış belgeleri", yol: "/belgeler/satis", ikon: "satis" });
+    ogeler.push({ etiket: "Alış belgeleri", yol: "/belgeler/alis", ikon: "alis" });
+  }
+  if (izinVar(k, "kasa")) ogeler.push({ etiket: "Kasa ve banka", yol: "/kasa", ikon: "kasa" });
+  if (izinVar(k, "raporlar")) ogeler.push({ etiket: "Raporlar", yol: "/raporlar", ikon: "raporlar" });
+  if (k.aktifEklentiler.has("bildirimler")) ogeler.push({ etiket: "Bildirimler", yol: "/bildirimler", ikon: "bildirimler", rozet: okunmamis });
+  if (izinVar(k, "eklentiler")) ogeler.push({ etiket: "Eklentiler", yol: "/eklentiler", ikon: "eklentiler" });
+  if (izinVar(k, "ayarlar") || izinVar(k, "kullanicilar")) ogeler.push({ etiket: "Ayarlar", yol: "/ayarlar", ikon: "ayarlar" });
+  if (izinVar(k, "abonelik")) ogeler.push({ etiket: "Abonelik", yol: "/abonelik", ikon: "abonelik" });
+
+  let bant: React.ReactNode = null;
+  if (k.adminGoruntuleme) {
+    bant = <div className="bg-warning px-4 py-2 text-center text-sm font-medium text-black">Destek görüntüleme modu — salt okunur, tüm erişimler kayıt altında.</div>;
+  } else if (k.saltOkunur) {
+    bant = (
+      <div className="bg-destructive px-4 py-2 text-center text-sm text-destructive-foreground">
+        Hesabınız salt okunur modda. Verilerinizi görüntüleyebilir ve dışa aktarabilirsiniz.{" "}
+        {izinVar(k, "abonelik") && <Link href={`${k.taban}/abonelik`} className="underline">Ödemeyi tamamlayın</Link>}
+      </div>
+    );
+  } else if (k.abonelik?.durum === "deneme" && k.abonelik.denemeBitis) {
+    const kalan = Math.ceil((k.abonelik.denemeBitis.getTime() - Date.now()) / 86_400_000);
+    bant = (
+      <div className="border-b bg-primary/5 px-4 py-2 text-center text-sm">
+        Deneme süreniz {tarihYazi(k.abonelik.denemeBitis)} tarihinde bitiyor ({kalan} gün).{" "}
+        {izinVar(k, "abonelik") && <Link href={`${k.taban}/abonelik`} className="font-medium text-primary underline">Paket seçin</Link>}
+      </div>
+    );
+  } else if (k.abonelik?.durum === "gecikmede") {
+    bant = (
+      <div className="bg-warning/90 px-4 py-2 text-center text-sm text-black">
+        Son ödemeniz alınamadı. {k.abonelik.ekSureBitis && `${tarihYazi(k.abonelik.ekSureBitis)} tarihine kadar kart bilgilerinizi güncelleyin.`}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: temaCss(k.tema) }} />
+      <PanelMenu
+        ogeler={ogeler}
+        taban={k.taban}
+        firmaAdi={k.firma.ad}
+        logoUrl={k.tema.logoUrl ?? k.firma.logoUrl}
+        kullaniciAdi={k.kullanici.ad}
+        rol={k.rol.ad}
+        ustBant={bant}
+      >
+        {children}
+      </PanelMenu>
+    </>
+  );
+}

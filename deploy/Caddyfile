@@ -1,0 +1,40 @@
+# Caddy: otomatik HTTPS + tüm firma alt alan adları için WILDCARD sertifika.
+#
+# Wildcard (*.alanadi.com) sertifika DNS doğrulaması ister. İki yol:
+#  A) Cloudflare DNS (önerilen): deploy/caddy.Dockerfile ile cloudflare eklentili Caddy derleyin
+#     ve CLOUDFLARE_API_TOKEN verin; aşağıdaki "tls { dns cloudflare ... }" satırını açın.
+#  B) On-demand TLS: her alt alan ilk istekte ayrı sertifika alır (DNS eklentisi gerekmez).
+#     /api/tls-izin uç noktası yalnızca kayıtlı firmalara sertifika verilmesini sağlar.
+
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://app:3000/api/tls-izin
+	}
+}
+
+{$ROOT_DOMAIN}, www.{$ROOT_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Host {host}
+	}
+}
+
+*.{$ROOT_DOMAIN} {
+	# A) Cloudflare ile tek wildcard sertifika için:
+	# tls {
+	# 	dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	# }
+	# B) On-demand:
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Host {host}
+	}
+}
