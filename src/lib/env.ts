@@ -10,7 +10,7 @@ const semasi = z.object({
    * Kiracı çözümleme modu:
    *  - subdomain: firma.ornek.com (SaaS, varsayılan)
    *  - path:      ornek.com/f/firma (wildcard DNS olmadan)
-   *  - single:    tek firmalık kurulum (kendi sunucunuzda açık kaynak kullanım)
+   *  - single:    tek firmalık kurulum (firmanın kendi sunucusuna özel kurulum)
    */
   TENANT_MODE: z.enum(["subdomain", "path", "single"]).default("subdomain"),
   SINGLE_TENANT_SLUG: z.string().optional(),

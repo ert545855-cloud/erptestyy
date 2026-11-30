@@ -2,8 +2,8 @@
   "name": "acik-erp",
   "version": "0.1.0",
   "private": true,
-  "description": "SwipeVerse ERP — KOBİ'ler için açık kaynak, çok kiracılı, bulut tabanlı ERP",
-  "license": "AGPL-3.0-or-later",
+  "description": "SwipeVerse ERP — KOBİ'ler için çok kiracılı, bulut tabanlı ERP",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

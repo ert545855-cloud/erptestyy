@@ -1,11 +1,11 @@
 # SwipeVerse ERP
 
-Türkiye'deki KOBİ'ler (1–50 çalışan: küçük üretici, toptancı, perakende, atölye) için **bulut tabanlı, çok kiracılı, açık kaynak** ERP.
+Türkiye'deki KOBİ'ler (1–50 çalışan: küçük üretici, toptancı, perakende, atölye) için **bulut tabanlı, çok kiracılı** ERP.
 Ürün/stok, cari, satış–satın alma (teklif → sipariş → irsaliye → fatura), hızlı satış (POS), kasa/banka, raporlar, abonelik (iyzico),
 eklentiler ve firmaya özel tema.
 
-> Lisans: **AGPL-3.0-or-later**. Kodu kullanabilir, değiştirebilir ve kendi sunucunuza kurabilirsiniz; değiştirilmiş sürümü
-> ağ üzerinden hizmet olarak sunarsanız kaynak kodunu da paylaşmanız gerekir.
+> **Gizli / ticari yazılım — tüm hakları SwipeVerse'e aittir.** Bu depo yalnızca SwipeVerse ekibinin kullanımı içindir;
+> müşteri sunucularına kurulum ekibimiz tarafından yapılır.
 
 ## Özellikler
 
@@ -36,7 +36,7 @@ React Hook Form + Zod · pdfmake · ExcelJS · bwip-js · @zxing/browser · Node
 ## Hızlı başlangıç (geliştirme)
 
 ```bash
-git clone https://github.com/ert545855-cloud/erptestyy && cd erptestyy
+git clone git@github.com:ert545855-cloud/erptestyy.git && cd erptestyy   # özel depo: erişim gerekir
 npm install
 cp .env.example .env          # DATABASE_URL, BETTER_AUTH_SECRET, ENCRYPTION_KEY doldurun
                               # yerelde TENANT_MODE=path ve NEXT_PUBLIC_TENANT_MODE=path önerilir
@@ -76,7 +76,7 @@ rollerine erişim kapalıdır). Uygulama doğrudan PostgreSQL bağlantısıyla �
 ```bash
 # Sunucuda (Ubuntu 24.04):
 curl -fsSL https://get.docker.com | sh
-git clone https://github.com/ert545855-cloud/erptestyy /opt/erp && cd /opt/erp
+git clone git@github.com:ert545855-cloud/erptestyy.git /opt/erp && cd /opt/erp   # sunucuya salt-okunur deploy key ekleyin
 cp .env.example .env && nano .env
 
 # DNS: A kayıtları →  alanadi.com  ve  *.alanadi.com  → VPS IP
@@ -104,7 +104,7 @@ docker compose up -d --build
 3. "Merchant Subscription Notification URL": `https://alanadi.com/api/iyzico/webhook`
 4. Webhook imzası (`X-IYZ-SIGNATURE-V3`) için hesabınızda imza özelliğini açtırın (entegrasyon@iyzico.com) ve `IYZICO_MERCHANT_ID` girin.
 
-## Kendi firmanız için kurulum (açık kaynak, tek firma)
+## Müşteriye özel kurulum (tek firma, müşterinin sunucusu)
 
 ```env
 TENANT_MODE=single
@@ -113,9 +113,9 @@ SINGLE_TENANT_SLUG=firmam
 BILLING_ENABLED=false     # abonelik/deneme yok, tüm modüller ve limitler açık
 ```
 
-İlk açılışta `https://alanadi.com/kayit` ile firmanızı **alt alan adı = `firmam`** olacak şekilde oluşturun.
-Ardından menüleri, rolleri, temayı, e-posta şablonlarını ve eklentileri ihtiyacınıza göre düzenleyin; yeni modül/entegrasyon
-için eklenti yazın.
+İlk açılışta `https://alanadi.com/kayit` ile müşterinin firmasını **alt alan adı = `firmam`** olacak şekilde oluşturun.
+Ardından menüleri, rolleri, temayı, e-posta şablonlarını ve eklentileri müşterinin ihtiyacına göre düzenleyin; özel
+modül/entegrasyon için eklenti yazın.
 
 ## Klasör yapısı
 

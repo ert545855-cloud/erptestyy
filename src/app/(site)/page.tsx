@@ -34,15 +34,15 @@ export default async function AnaSayfa() {
           İşletmenizin stoğu, carisi ve satışı <span className="text-primary">tek ekranda</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-          Küçük üretici, toptancı, perakende ve atölyeler için bulut tabanlı ERP. Kurulum yok; kayıt olun, kendi
-          adresinizle hemen kullanmaya başlayın.
+          Küçük üretici, toptancı, perakende ve atölyeler için bulut tabanlı ERP. Kayıt olun, kendi adresinizle hemen
+          kullanmaya başlayın.
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <DugmeBaglanti href="/kayit" boyut="buyuk">
             Ücretsiz başla
           </DugmeBaglanti>
-          <DugmeBaglanti href="#acik-kaynak" boyut="buyuk" tur="cerceve">
-            Kendi sunucuna kur
+          <DugmeBaglanti href="#fiyatlar" boyut="buyuk" tur="cerceve">
+            Paketleri incele
           </DugmeBaglanti>
         </div>
       </section>
@@ -86,23 +86,15 @@ export default async function AnaSayfa() {
         </div>
       </section>
 
-      <section id="acik-kaynak" className="mx-auto max-w-4xl px-4 py-20">
-        <h2 className="text-3xl font-bold">Açık kaynak: kendi sisteminizi kurun</h2>
-        <p className="mt-3 text-muted-foreground">
-          Kaynak kodu AGPL-3.0 lisansıyla açıktır. Dilerseniz bulut hizmetimizi kullanın, dilerseniz Docker ile tek
-          komutla kendi sunucunuza kurun ve ihtiyacınıza göre değiştirin:
+      <section id="kurulum" className="mx-auto max-w-4xl px-4 py-20 text-center">
+        <h2 className="text-3xl font-bold">Kendi sunucunuzda mı çalışsın?</h2>
+        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+          Bulut hizmetimizin yanında, sistemi firmanıza özel olarak kendi sunucunuza da kuruyoruz: size özel tema,
+          roller, modüller ve entegrasyonlarla. Kurulum ve destek ekibimiz tarafından yapılır.
         </p>
-        <ul className="mt-4 space-y-2 text-sm">
-          <li className="flex gap-2"><Check className="h-4 w-4 text-success" /> <b>Tek firma modu</b> — yalnızca kendi şirketiniz için (TENANT_MODE=single)</li>
-          <li className="flex gap-2"><Check className="h-4 w-4 text-success" /> <b>Eklenti API'si</b> — kendi modülünüzü/entegrasyonunuzu yazın</li>
-          <li className="flex gap-2"><Check className="h-4 w-4 text-success" /> <b>Özel roller ve tema</b> — menüden, renkten yazı tipine</li>
-          <li className="flex gap-2"><Check className="h-4 w-4 text-success" /> <b>Supabase veya kendi PostgreSQL'iniz</b></li>
-        </ul>
-        <pre className="mt-6 overflow-x-auto rounded-lg bg-muted p-4 text-sm">
-{`git clone https://github.com/ert545855-cloud/erptestyy
-cd erptestyy && cp .env.example .env
-docker compose up -d`}
-        </pre>
+        <DugmeBaglanti href="mailto:destek@yigitoperasyon.store" boyut="buyuk" className="mt-6">
+          Kurulum talep et
+        </DugmeBaglanti>
       </section>
     </>
   );

@@ -16,8 +16,8 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
             <Link href="/#fiyatlar" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:block">
               Fiyatlar
             </Link>
-            <Link href="/#acik-kaynak" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:block">
-              Açık kaynak
+            <Link href="/#kurulum" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:block">
+              Kurulum
             </Link>
             <TemaDugmesi />
             <DugmeBaglanti href="/giris" tur="hayalet" boyut="kucuk">
@@ -32,7 +32,7 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
       <main className="flex-1">{children}</main>
       <footer className="border-t py-8 text-sm text-muted-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} SwipeVerse · AGPL-3.0 lisanslı açık kaynak</span>
+          <span>© {new Date().getFullYear()} SwipeVerse · Tüm hakları saklıdır</span>
           <span className="flex gap-4">
             <Link href="/kvkk">KVKK Aydınlatma Metni</Link>
             <Link href="/kosullar">Kullanım Koşulları</Link>

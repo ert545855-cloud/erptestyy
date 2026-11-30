@@ -25,7 +25,7 @@ export default async function Eklentiler({ params }: { params: Promise<{ firma: 
     <>
       <SayfaBasligi
         baslik="Eklentiler"
-        aciklama="İşletmenize gereken özellikleri açın, gerekmeyenleri kapatın. Açık kaynak kurulumlarda kendi eklentinizi de yazabilirsiniz (docs/EKLENTI-GELISTIRME.md)."
+        aciklama="İşletmenize gereken özellikleri açın, gerekmeyenleri kapatın."
       />
       <div className="grid gap-4 lg:grid-cols-2">
         {liste.map((e) => {

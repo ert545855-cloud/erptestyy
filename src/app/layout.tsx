@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: genelAyarlar.urunAdi, template: `%s · ${genelAyarlar.urunAdi}` },
-  description: "KOBİ'ler için bulut tabanlı, açık kaynak ön muhasebe ve stok yönetimi (ERP)",
+  description: "KOBİ'ler için bulut tabanlı ön muhasebe ve stok yönetimi (ERP)",
   applicationName: genelAyarlar.urunAdi,
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: genelAyarlar.urunAdi, statusBarStyle: "default" },

@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { Tx } from "@/db";
 
 /**
- * EKLENTİ API'si (açık kaynak geliştiriciler için)
+ * EKLENTİ API'si (firmaya özel kurulumlarda geliştiriciler için)
  * Yeni bir eklenti: src/eklentiler/<kod>/index.ts içinde EklentiTanimi dışa aktarın,
  * src/eklentiler/kayit-defteri.ts'e ekleyin ve eklentiler tablosuna bir satır ekleyen
  * migration yazın. Ayrıntılar: docs/EKLENTI-GELISTIRME.md
