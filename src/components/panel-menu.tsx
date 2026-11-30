@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -20,10 +20,12 @@ import {
   LogOut,
   Warehouse,
   ShoppingBag,
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { TemaDugmesi } from "./istemci";
+import { KomutPaleti, type KomutOgesi } from "./komut-paleti";
 
 const IKONLAR = {
   panel: LayoutDashboard,
@@ -52,6 +54,8 @@ export function PanelMenu({
   rol,
   children,
   ustBant,
+  cam = false,
+  hizliIslemler = [],
 }: {
   ogeler: MenuOgesi[];
   taban: string;
@@ -61,8 +65,21 @@ export function PanelMenu({
   rol: string;
   children: React.ReactNode;
   ustBant?: React.ReactNode;
+  /** Cam görünümü: yüzen kenar menü, Apple tarzı üst çubuk ve komut paleti */
+  cam?: boolean;
+  /** Komut paletindeki hızlı işlemler (yetkiye göre sunucuda süzülür) */
+  hizliIslemler?: { etiket: string; yol: string }[];
 }) {
   const [acik, setAcik] = useState(false);
+  const [paletAcik, setPaletAcik] = useState(false);
+  const [ince, setInce] = useState(false);
+  useEffect(() => {
+    if (!cam) return;
+    const dinle = () => setInce(window.scrollY > 12);
+    dinle();
+    window.addEventListener("scroll", dinle, { passive: true });
+    return () => window.removeEventListener("scroll", dinle);
+  }, [cam]);
   const yol = usePathname();
   // Sayfa yolu: subdomain modunda /f/slug/... olarak gelir; tabanı ve /f/slug önekini at
   const goreli = yol.replace(/^\/f\/[^/]+/, "") || "/";
@@ -77,15 +94,25 @@ export function PanelMenu({
             key={o.yol + o.etiket}
             href={`${taban}${o.yol}`}
             onClick={() => setAcik(false)}
+            aria-current={aktif ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-              aktif ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              "relative flex items-center gap-3 px-3 py-2 text-sm transition-colors",
+              cam ? "rounded-xl" : "rounded-md",
+              aktif
+                ? cam
+                  ? "bg-primary/15 font-medium text-foreground shadow-[inset_0_1px_0_var(--cam-cizgi)]"
+                  : "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
-            <Ikon className="h-4 w-4" />
+            {cam && aktif && (
+              // Aktif öğeyi işaretleyen ışık şeridi
+              <span aria-hidden className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_14px_2px_var(--primary)]" />
+            )}
+            <Ikon className={cn("h-4 w-4", cam && aktif && "text-primary")} />
             <span className="flex-1">{o.etiket}</span>
             {!!o.rozet && (
-              <span className={cn("rounded-full px-1.5 text-xs", aktif ? "bg-primary-foreground/20" : "bg-primary/15 text-primary")}>
+              <span className={cn("rounded-full px-1.5 text-xs", aktif && !cam ? "bg-primary-foreground/20" : "bg-primary/15 text-primary")}>
                 {o.rozet}
               </span>
             )}
@@ -96,11 +123,11 @@ export function PanelMenu({
   );
 
   const marka = (
-    <Link href={`${taban}/`} className="flex h-16 items-center gap-2 border-b px-5 font-semibold">
+    <Link href={`${taban}/`} className={cn("flex h-16 items-center gap-2 px-5 font-semibold", !cam && "border-b")}>
       {logoUrl ? (
         <img src={logoUrl} alt="" className="h-8 max-w-32 object-contain" />
       ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
+        <span className={cn("grid h-8 w-8 place-items-center bg-primary text-primary-foreground", cam ? "rounded-xl shadow-[0_0_18px_-2px_var(--primary)]" : "rounded-md")}>
           {firmaAdi.charAt(0).toLocaleUpperCase("tr-TR")}
         </span>
       )}
@@ -109,7 +136,7 @@ export function PanelMenu({
   );
 
   const alt = (
-    <div className="mt-auto border-t p-3">
+    <div className={cn("mt-auto p-3", cam ? "m-2 rounded-2xl border bg-card/40" : "border-t")}>
       <div className="flex items-center gap-2 px-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{kullaniciAdi}</p>
@@ -132,6 +159,93 @@ export function PanelMenu({
     </div>
   );
 
+  const bildirim = ogeler.find((o) => o.ikon === "bildirimler");
+  const komutlar: KomutOgesi[] = [
+    ...hizliIslemler.map((h) => ({ etiket: h.etiket, yol: `${taban}${h.yol}`, grup: "Hızlı işlemler" })),
+    ...ogeler.map((o) => ({ etiket: o.etiket, yol: `${taban}${o.yol}`, grup: "Sayfalar" })),
+  ];
+
+  const mobilMenu = acik && (
+    <div className="fixed inset-0 z-40 lg:hidden">
+      <div className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
+      <aside
+        className={cn(
+          "absolute inset-y-0 left-0 flex w-72 flex-col shadow-xl",
+          cam ? "cam-yuzey m-2 rounded-3xl border bg-popover" : "bg-background",
+        )}
+      >
+        <div className="flex items-center justify-between pr-3">
+          {marka}
+          <button onClick={() => setAcik(false)} aria-label="Menüyü kapat" className="p-2">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto">{menu}</div>
+        {alt}
+      </aside>
+    </div>
+  );
+
+  if (cam) {
+    return (
+      <div className="flex min-h-dvh gap-3 lg:p-3">
+        <aside className="sticky top-3 hidden h-[calc(100dvh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl border bg-sidebar lg:flex yazdirma-gizle">
+          {marka}
+          <div className="flex-1 overflow-y-auto">{menu}</div>
+          {alt}
+        </aside>
+        {mobilMenu}
+        <KomutPaleti ogeler={komutlar} acik={paletAcik} setAcik={setPaletAcik} />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Apple tarzı yüzen üst çubuk: kaydırınca incelir */}
+          <div className="sticky top-2 z-30 px-2 pt-2 lg:top-3 lg:px-0 lg:pt-0 yazdirma-gizle">
+            <header
+              className={cn(
+                "cam-yuzey mx-auto flex items-center gap-2 rounded-full border px-2 transition-all duration-300",
+                ince ? "h-12 max-w-3xl bg-popover shadow-lg" : "h-14 max-w-full bg-card",
+              )}
+            >
+              <button onClick={() => setAcik(true)} aria-label="Menüyü aç" className="rounded-full p-2 hover:bg-accent lg:hidden">
+                <Menu className="h-5 w-5" />
+              </button>
+              <span className="truncate pl-1 font-semibold lg:hidden">{firmaAdi}</span>
+              <button
+                type="button"
+                onClick={() => setPaletAcik(true)}
+                className="ml-auto flex h-9 items-center gap-2 rounded-full border bg-background/40 px-3 text-sm text-muted-foreground transition hover:text-foreground lg:ml-1 lg:w-72"
+                aria-label="Ara (Ctrl+K)"
+              >
+                <Search className="h-4 w-4" />
+                <span className="hidden flex-1 text-left lg:inline">Ara veya git…</span>
+                <kbd className="hidden rounded border px-1.5 text-[10px] lg:inline">Ctrl K</kbd>
+              </button>
+              <div className="flex items-center gap-1 lg:ml-auto">
+                {bildirim && (
+                  <Link href={`${taban}${bildirim.yol}`} className="relative rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Bildirimler">
+                    <Bell className="h-5 w-5" />
+                    {!!bildirim.rozet && (
+                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
+                    )}
+                  </Link>
+                )}
+                <TemaDugmesi />
+                <span
+                  className="ml-1 grid h-9 w-9 place-items-center rounded-full border bg-primary/15 text-sm font-semibold text-primary"
+                  title={`${kullaniciAdi} · ${rol}`}
+                >
+                  {kullaniciAdi.charAt(0).toLocaleUpperCase("tr-TR")}
+                </span>
+              </div>
+            </header>
+          </div>
+          {ustBant && <div className="mt-3 overflow-hidden rounded-2xl border px-2 lg:mx-0">{ustBant}</div>}
+          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:px-3">{children}</main>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex yazdirma-gizle">
@@ -140,21 +254,7 @@ export function PanelMenu({
         {alt}
       </aside>
 
-      {acik && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-background shadow-xl">
-            <div className="flex items-center justify-between pr-3">
-              {marka}
-              <button onClick={() => setAcik(false)} aria-label="Menüyü kapat" className="p-2">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto">{menu}</div>
-            {alt}
-          </aside>
-        </div>
-      )}
+      {mobilMenu}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur lg:hidden yazdirma-gizle">

@@ -70,6 +70,14 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
     );
   }
 
+  const hizli: { etiket: string; yol: string }[] = [];
+  if (izinVar(k, "satis", "olustur")) {
+    hizli.push({ etiket: "Yeni satış faturası", yol: "/belgeler/yeni?yon=satis&tur=fatura" });
+    hizli.push({ etiket: "Yeni alış faturası", yol: "/belgeler/yeni?yon=alis&tur=fatura" });
+  }
+  if (izinVar(k, "stok", "olustur")) hizli.push({ etiket: "Yeni ürün", yol: "/urunler/yeni" });
+  if (izinVar(k, "cari", "olustur")) hizli.push({ etiket: "Yeni cari", yol: "/cariler/yeni" });
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: temaCss(k.tema) }} />
@@ -81,6 +89,8 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
         kullaniciAdi={k.kullanici.ad}
         rol={k.rol.ad}
         ustBant={bant}
+        cam={k.tema.gorunum === "cam"}
+        hizliIslemler={hizli}
       >
         {children}
       </PanelMenu>

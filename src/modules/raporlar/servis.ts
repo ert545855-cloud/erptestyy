@@ -67,7 +67,42 @@ export async function anaSayfaOzeti(tx: Tx) {
     .filter((a) => a.gecmis > 0)
     .sort((a, b) => b.gecmis - a.gecmis);
 
+  // Bu ayın alış faturaları (KDV hariç) ve son belgeler: ana sayfadaki "bu ay" özeti ve hareket listesi için
+  const ayBasi = `${bugun.slice(0, 7)}-01`;
+  const [[alis], sonBelgeler] = await Promise.all([
+    tx
+      .select({ toplam: sql<number>`coalesce(sum(${belgeler.genelToplamKurus} - ${belgeler.kdvToplamKurus}), 0)::bigint` })
+      .from(belgeler)
+      .where(
+        and(
+          eq(belgeler.tur, "fatura"),
+          eq(belgeler.yon, "alis"),
+          eq(belgeler.durum, "onaylandi"),
+          isNull(belgeler.deletedAt),
+          gte(belgeler.tarih, ayBasi),
+        ),
+      ),
+    tx
+      .select({
+        id: belgeler.id,
+        tur: belgeler.tur,
+        yon: belgeler.yon,
+        belgeNo: belgeler.belgeNo,
+        tarih: belgeler.tarih,
+        durum: belgeler.durum,
+        tutar: belgeler.genelToplamKurus,
+        cari: cariler.unvan,
+      })
+      .from(belgeler)
+      .leftJoin(cariler, eq(cariler.id, belgeler.cariId))
+      .where(isNull(belgeler.deletedAt))
+      .orderBy(desc(belgeler.createdAt))
+      .limit(8),
+  ]);
+
   return {
+    buAyAlisKurus: Number(alis?.toplam ?? 0),
+    sonBelgeler,
     gunlukSatisKurus: Number(gunluk?.toplam ?? 0),
     gunlukSatisAdedi: gunluk?.adet ?? 0,
     aylikCiro: aylar,

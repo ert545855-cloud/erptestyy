@@ -157,6 +157,8 @@ export type CamAyarlari = {
   opaklik?: number;
   /** Renk doygunluğu (yüzde, 100–200) */
   doygunluk?: number;
+  /** İsteğe bağlı arka plan fotoğrafı (https). Boşsa ana renkten hareketli ışık zemini çizilir. */
+  arkaPlanUrl?: string;
 };
 
 export type FirmaSmtp = {

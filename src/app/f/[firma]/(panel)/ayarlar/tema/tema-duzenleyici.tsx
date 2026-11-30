@@ -74,6 +74,15 @@ export function TemaDuzenleyici({ baslangic, saltOkunur }: { baslangic: FirmaTem
                 <Alan etiket={`Doygunluk: %${cam.doygunluk}`}>
                   <input type="range" min={100} max={200} step={5} value={cam.doygunluk} onChange={(e) => camGuncelle({ doygunluk: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
                 </Alan>
+                <div className="sm:col-span-3">
+                  <Alan etiket="Arka plan fotoğrafı (isteğe bağlı, https://)">
+                    <Girdi
+                      value={cam.arkaPlanUrl ?? ""}
+                      onChange={(e) => camGuncelle({ arkaPlanUrl: e.target.value || undefined })}
+                      placeholder="https://…/ofis.jpg — boş bırakırsanız renkli ışık zemini kullanılır"
+                    />
+                  </Alan>
+                </div>
                 <p className="text-xs text-muted-foreground sm:col-span-3">Cam görünümü koyu modda en iyi sonucu verir. Bakır ve Buz temaları bu görünüm için hazırlandı.</p>
               </div>
             )}

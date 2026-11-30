@@ -78,6 +78,13 @@ export const temaSemasi = z.object({
       bulaniklik: z.coerce.number().min(0).max(40).default(16),
       opaklik: z.coerce.number().min(2).max(30).default(6),
       doygunluk: z.coerce.number().min(100).max(200).default(150),
+      arkaPlanUrl: z
+        .string()
+        .trim()
+        .max(500, "Adres çok uzun")
+        .optional()
+        .transform((v) => v || undefined)
+        .refine((v) => !v || /^https:\/\/[^\s"'()<>\\]+$/.test(v), "Arka plan adresi https:// ile başlamalı ve boşluk/tırnak içermemeli"),
     })
     .optional(),
 });
