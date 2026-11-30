@@ -9,6 +9,10 @@ import { tl, tutarYazi } from "@/lib/para";
 import { tarihYazi } from "@/lib/tarih";
 import { CariFormu } from "../cari-formu";
 import { TahsilatFormu } from "./tahsilat-formu";
+import { MesajFormu, OdemeLinkiFormu, OdemeLinkleri } from "./iletisim";
+import { cariOdemeLinkleri, onlineTahsilatVar } from "@/modules/tahsilat/servis";
+import { mesajKanallari, sonMesajlar } from "@/modules/mesaj/servis";
+import { cepTelefonu } from "@/modules/baglanti/tanim";
 import { cariSilEylemi } from "../eylemler";
 
 const TIP: Record<string, string> = {
@@ -23,10 +27,20 @@ export default async function CariDetay({ params }: { params: Promise<{ firma: s
   const v = await kiraciOku(k, async (tx) => {
     const c = await cariGetir(tx, id);
     if (!c) return null;
-    return { c, hareketler: await cariHareketListesi(tx, id), hesaplar: await hesapListesi(tx) };
+    const online = await onlineTahsilatVar(tx);
+    return {
+      c,
+      hareketler: await cariHareketListesi(tx, id),
+      hesaplar: await hesapListesi(tx),
+      online,
+      linkler: online ? await cariOdemeLinkleri(tx, id) : [],
+      kanallar: await mesajKanallari(tx),
+      mesajlar: await sonMesajlar(tx, { cariId: id, limit: 5 }),
+    };
   });
   if (!v) notFound();
   const { c, hareketler, hesaplar } = v;
+  const telefonVar = !!cepTelefonu(c.telefon);
   const yaz = izinVar(k, "cari", "olustur") && !k.saltOkunur;
 
   return (
@@ -96,14 +110,54 @@ export default async function CariDetay({ params }: { params: Promise<{ firma: s
           </Tablo>
         </div>
         {yaz && (
-          <Kart className="h-fit">
-            <KartBaslik>
-              <KartAdi>Tahsilat / Ödeme</KartAdi>
-            </KartBaslik>
-            <KartIcerik>
-              <TahsilatFormu cariId={id} hesaplar={hesaplar.map((h) => ({ id: h.id, ad: h.ad }))} />
-            </KartIcerik>
-          </Kart>
+          <div className="space-y-4">
+            <Kart className="h-fit">
+              <KartBaslik>
+                <KartAdi>Tahsilat / Ödeme</KartAdi>
+              </KartBaslik>
+              <KartIcerik>
+                <TahsilatFormu cariId={id} hesaplar={hesaplar.map((h) => ({ id: h.id, ad: h.ad }))} />
+              </KartIcerik>
+            </Kart>
+            {v.online && (
+              <Kart className="h-fit">
+                <KartBaslik>
+                  <KartAdi>Online ödeme bağlantısı</KartAdi>
+                </KartBaslik>
+                <KartIcerik className="space-y-4">
+                  <OdemeLinkiFormu
+                    cariId={id}
+                    varsayilanTutar={c.bakiyeKurus > 0 ? tutarYazi(c.bakiyeKurus) : ""}
+                    mesajVar={v.kanallar.length > 0}
+                    telefonVar={telefonVar}
+                    epostaVar={!!c.eposta}
+                  />
+                  <OdemeLinkleri
+                    linkler={v.linkler.map((l) => ({ id: l.id, url: l.url, tutar: tl(l.tutarKurus), durum: l.durum, suresiDoldu: l.suresiDoldu, tarih: tarihYazi(l.createdAt) }))}
+                  />
+                </KartIcerik>
+              </Kart>
+            )}
+            {v.kanallar.length > 0 && telefonVar && (
+              <Kart className="h-fit">
+                <KartBaslik>
+                  <KartAdi>{v.kanallar[0] === "whatsapp" ? "WhatsApp" : "SMS"} gönder</KartAdi>
+                </KartBaslik>
+                <KartIcerik className="space-y-3">
+                  <MesajFormu cariId={id} />
+                  {v.mesajlar.length > 0 && (
+                    <ul className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
+                      {v.mesajlar.map(({ m }) => (
+                        <li key={m.id} className="truncate" title={m.hata ?? m.metin}>
+                          {tarihYazi(m.createdAt)} · {m.kanal === "sms" ? "SMS" : "WhatsApp"} · {m.durum === "gonderildi" ? "✓" : m.durum === "hata" ? "✗" : "…"} {m.metin}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </KartIcerik>
+              </Kart>
+            )}
+          </div>
         )}
       </div>
 

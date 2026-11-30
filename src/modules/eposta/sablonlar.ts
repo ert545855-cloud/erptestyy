@@ -69,9 +69,10 @@ export const SISTEM_SABLONLARI: Record<SablonKodu, { ad: string; konu: string; g
     konu: "Ödeme hatırlatması — {{firma}}",
     govde: `<p>Sayın {{cari}},</p>
 <p>Firmamıza ait vadesi geçmiş <strong>{{tutar}}</strong> tutarında bakiyeniz bulunmaktadır (en eski vade: {{vade}}).</p>
+<p>{{odeme_satiri}}</p>
 <p>Ödemenizi yaptıysanız bu e-postayı dikkate almayınız.</p>
 <p>Saygılarımızla,<br>{{firma}}</p>`,
-    degiskenler: ["firma", "cari", "tutar", "vade"],
+    degiskenler: ["firma", "cari", "tutar", "vade", "odeme_satiri"],
   },
   entegrasyon_uyari: {
     ad: "Entegrasyon uyarısı (site izleme, e-ticaret)",

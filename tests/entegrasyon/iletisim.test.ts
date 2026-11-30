@@ -39,8 +39,17 @@ function sahte(url: string, init?: RequestInit): Response {
     if (u.pathname === "/earchive/Send/Model") return json({ UUID: govde.ArchiveInvoice.InvoiceInfo.UUID, InvoiceNumber: "EAR2026000000001" });
     if (u.pathname === "/einvoice/Send/Model") return json({ UUID: govde.EInvoice.InvoiceInfo.UUID, InvoiceNumber: "EFT2026000000001" });
   }
+  if (u.hostname === "sandbox-api.iyzipay.com") {
+    if (!h.Authorization?.startsWith("IYZWSv2 ") || !Buffer.from(h.Authorization.slice(8), "base64").toString().startsWith("apiKey:sandbox-api-anahtari&")) {
+      return json({ status: "failure", errorCode: "1001", errorMessage: "api bilgileri bulunamadı" });
+    }
+    if (u.pathname === "/payment/bin/check") return json({ status: "success", binNumber: "554960" });
+    if (u.pathname === "/payment/iyzipos/checkoutform/initialize/auth/ecom") return json({ status: "success", token: "tok-1", paymentPageUrl: "https://sandbox-cpp.iyzipay.com?token=tok-1" });
+    if (u.pathname === "/payment/iyzipos/checkoutform/auth/ecom/detail") return json({ status: "success", paymentStatus: "SUCCESS", paymentId: "PAY9", paidPrice: iyzicoTutar, basketId: govde.conversationId, currency: "TRY" });
+  }
   return new Response("{}", { status: 404 });
 }
+let iyzicoTutar = 0;
 
 d("SMS, WhatsApp ve e-belge", () => {
   let ham: postgres.Sql;
@@ -194,5 +203,101 @@ d("SMS, WhatsApp ve e-belge", () => {
     // B'nin e-belge bağlantısı yok ve A'nın belgelerini göremez
     await expect(ebelge.ebelgeGonder(vt(B), B, f2)).rejects.toThrow(/bağlantısı yok/);
     expect(await vt(B)((tx) => tx.select().from(s.eBelgeler))).toHaveLength(0);
+  });
+
+  it("ödeme bağlantısı: özetle bulunur, ödeme bir kez işlenir, cari bakiyesi düşer; hatırlatma kanal carilerini atlar", async () => {
+    const tahsilat = await import("@/modules/tahsilat/servis");
+    const iyzico = await import("@/modules/baglanti/servisler/iyzico");
+    const { arkaPlanKiracisi } = await import("@/modules/kiraci/arka-plan");
+    const { cariKaydet, cariGetir } = await import("@/modules/cari/servis");
+    const { cariSemasi } = await import("@/modules/cari/sema");
+    const satis = await import("@/modules/satis/servis");
+    const { belgeSemasi } = await import("@/modules/satis/sema");
+
+    // Bağlantı yokken bağlantı açılamaz
+    const musteri = await vt(A)(async (tx) =>
+      cariKaydet(tx, await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId), cariSemasi.parse({ tip: "musteri", unvan: "Mehmet Kaya", telefon: "0533 111 22 33", vadeGun: 0 })),
+    );
+    await expect(vt(A)((tx) => tahsilat.odemeLinkiOlustur(tx, { firmaId: A.firmaId, kullaniciId: A.kullaniciId, cariId: musteri, tutarKurus: 50_000 }))).rejects.toThrow(/bağlı değil/);
+    await expect(bagla(A, "iyzico", "tahsilat_hatirlatma", { ortam: "sandbox", apiKey: "yanlis-anahtar-1", secretKey: "gizli-anahtar-123" })).rejects.toThrow(/anahtar/);
+    await bagla(A, "iyzico", "tahsilat_hatirlatma", { ortam: "sandbox", apiKey: "sandbox-api-anahtari", secretKey: "gizli-anahtar-123" });
+
+    // Vadesi geçmiş 500 TL'lik fatura
+    await vt(A)(async (tx) => {
+      const k = await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId);
+      const id = await satis.belgeKaydet(
+        tx,
+        k,
+        belgeSemasi.parse({
+          tur: "fatura",
+          yon: "satis",
+          cariId: musteri,
+          depoId: "",
+          tarih: new Date(Date.now() - 20 * 86_400_000 + 3 * 3600_000).toISOString().slice(0, 10),
+          kdvDahilFiyat: true,
+          satirlar: [{ aciklama: "Hizmet", miktar: "1", birim: "ADET", birimFiyat: 500, iskontoYuzde: 0, kdvOrani: 20 }],
+        }),
+      );
+      await satis.belgeOnayla(tx, k, id);
+    });
+
+    const link = await vt(A)((tx) => tahsilat.odemeLinkiOlustur(tx, { firmaId: A.firmaId, kullaniciId: A.kullaniciId, cariId: musteri, tutarKurus: 50_000, aciklama: "Bakiye" }));
+    expect(link.url).toMatch(/\/odeme\/[A-Za-z0-9_-]{32}$/);
+    // Aynı tutarda açık bağlantı yeniden kullanılır
+    expect((await vt(A)((tx) => tahsilat.odemeLinkiOlustur(tx, { firmaId: A.firmaId, kullaniciId: A.kullaniciId, cariId: musteri, tutarKurus: 50_000 }))).id).toBe(link.id);
+    const anahtar = link.url.split("/").pop()!;
+    const [kayit] = await db.sistemIslemi((tx) => tx.select().from(s.odemeLinkleri).where(eq(s.odemeLinkleri.anahtarOzeti, tahsilat.anahtarOzeti(anahtar))));
+    expect(kayit!.id).toBe(link.id);
+    expect(JSON.stringify(kayit)).not.toContain(anahtar);
+    // B bağlantıyı göremez
+    expect(await vt(B)((tx) => tx.select().from(s.odemeLinkleri))).toHaveLength(0);
+
+    // iyzico formu ve sonucu
+    const k = { ortam: "sandbox", apiKey: "sandbox-api-anahtari", secretKey: "gizli-anahtar-123" };
+    const f = await iyzico.odemeFormuBaslat(k, {
+      sepetId: link.id,
+      tutarKurus: 50_000,
+      aciklama: "Bakiye",
+      donusUrl: "https://ornek/api/odeme/donus",
+      alici: { id: musteri, ad: "Mehmet", soyad: "Kaya", eposta: "m@k.com", telefon: "+905331112233", kimlikNo: "11111111111", il: "İstanbul", adres: "İstanbul", ip: "1.2.3.4" },
+    });
+    expect(f.sayfa).toContain("token=tok-1");
+    const ilk = istekler.filter((x) => x.url.includes("checkoutform/initialize")).at(-1)!.govde as Record<string, unknown>;
+    expect(ilk).toMatchObject({ price: "500.00", paidPrice: "500.00", basketId: link.id, currency: "TRY" });
+    iyzicoTutar = 500;
+    expect(await iyzico.odemeSonucu(k, "tok-1", link.id)).toMatchObject({ basarili: true, odemeId: "PAY9", tutarKurus: 50_000, sepetId: link.id });
+
+    const bakiyeOnce = (await vt(A)((tx) => cariGetir(tx, musteri)))!.bakiyeKurus;
+    expect(await vt(A)((tx) => tahsilat.odemeyiIsle(tx, link.id, "PAY9"))).toBe("islendi");
+    expect(await vt(A)((tx) => tahsilat.odemeyiIsle(tx, link.id, "PAY9"))).toBe("zaten");
+    expect((await vt(A)((tx) => cariGetir(tx, musteri)))!.bakiyeKurus).toBe(bakiyeOnce - 50_000);
+    const [odenmis] = await vt(A)((tx) => tx.select().from(s.odemeLinkleri).where(eq(s.odemeLinkleri.id, link.id)));
+    expect(odenmis).toMatchObject({ durum: "odendi", odemeId: "PAY9" });
+    expect(odenmis!.tahsilatId).not.toBeNull();
+
+    // Hatırlatma: yeni vadesi geçmiş borç → ödeme bağlantılı WhatsApp; aynı hafta ikinci kez gitmez
+    await vt(A)(async (tx) => {
+      const k2 = await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId);
+      const id = await satis.belgeKaydet(
+        tx,
+        k2,
+        belgeSemasi.parse({
+          tur: "fatura",
+          yon: "satis",
+          cariId: musteri,
+          depoId: "",
+          tarih: new Date(Date.now() - 10 * 86_400_000 + 3 * 3600_000).toISOString().slice(0, 10),
+          kdvDahilFiyat: true,
+          satirlar: [{ aciklama: "Hizmet 2", miktar: "1", birim: "ADET", birimFiyat: 250, iskontoYuzde: 0, kdvOrani: 20 }],
+        }),
+      );
+      await satis.belgeOnayla(tx, k2, id);
+    });
+    const ayar = { gecikmeGun: 3, tekrarGun: 7, altLimitKurus: 100, mesaj: true, odemeLinki: true };
+    expect(await vt(A)((tx) => tahsilat.mesajlaHatirlat(tx, { firmaId: A.firmaId, kullaniciId: null, ayar }))).toBe(1);
+    const [m] = await vt(A)((tx) => tx.select().from(s.mesajlar).where(eq(s.mesajlar.kaynak, "tahsilat")));
+    expect(m!.metin).toMatch(/Mehmet Kaya.*250,00.*\/odeme\//);
+    expect(m!.kanal).toBe("whatsapp");
+    expect(await vt(A)((tx) => tahsilat.mesajlaHatirlat(tx, { firmaId: A.firmaId, kullaniciId: null, ayar }))).toBe(0);
   });
 });
