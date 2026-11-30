@@ -6,6 +6,7 @@ import { sistemIslemi } from "@/db";
 import { firmalar, roller, uyelikler } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { adminAdresi, firmaAdresi } from "@/lib/adresler";
+import { superAdminMi } from "@/lib/super-admin";
 
 /** Giriş yapan kullanıcının üye olduğu firmalar (muhasebeci senaryosu: birden çok) */
 export async function firmalarim() {
@@ -20,7 +21,7 @@ export async function firmalarim() {
       .where(and(eq(uyelikler.kullaniciId, o.user.id), eq(uyelikler.aktif, true), isNull(firmalar.deletedAt)))
       .orderBy(asc(firmalar.ad)),
   );
-  const superAdmin = (o.user as { superAdmin?: boolean }).superAdmin;
+  const superAdmin = superAdminMi(o.user as { email: string; superAdmin?: boolean });
   return {
     girisli: true as const,
     ad: o.user.name,

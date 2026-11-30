@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
+import { superAdminMi } from "@/lib/super-admin";
 
 /**
  * Süper admin doğrulaması: (1) admin alan adından (veya path/single modda /admin) gelinmeli,
@@ -14,12 +15,7 @@ export async function superAdminGerekli() {
   const o = await auth().api.getSession({ headers: h });
   if (!o) redirect(`${env().APP_URL}/giris`);
   const u = o.user as typeof o.user & { superAdmin?: boolean };
-  const listede = env()
-    .SUPER_ADMIN_EMAILS.split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(u.email.toLowerCase());
-  if (!u.superAdmin && !listede) notFound();
+  if (!superAdminMi(u)) notFound();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || null;
   return { id: u.id, ad: u.name, eposta: u.email, ip };
 }

@@ -82,7 +82,7 @@ export default async function UrunDetay({ params }: { params: Promise<{ firma: s
               alisFiyati: tutarYazi(u.urun.alisFiyatiKurus),
               satisFiyati: tutarYazi(u.urun.satisFiyatiKurus),
               kdvDahil: u.urun.kdvDahil,
-              kritikStok: u.urun.kritikStok,
+              kritikStok: String(Number(u.urun.kritikStok)).replace(".", ","),
               gorselUrl: u.urun.gorselUrl ?? "",
               aciklama: u.urun.aciklama ?? "",
             }}

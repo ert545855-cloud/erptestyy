@@ -31,8 +31,12 @@ export const magazaAyarSemasi = z.object({
 
 /** Mağazanın çözülmüş kimlik bilgileri (eski WooCommerce kayıtlarıyla uyumlu) */
 export function kimlikCoz(m: Pick<Magaza, "kimlikSifreli" | "anahtarSifreli" | "gizliSifreli" | "siteUrl">): Kimlik {
-  if (m.kimlikSifreli) return JSON.parse(coz(m.kimlikSifreli)) as Kimlik;
-  return { siteUrl: m.siteUrl, anahtar: m.anahtarSifreli ? coz(m.anahtarSifreli) : "", gizli: m.gizliSifreli ? coz(m.gizliSifreli) : "" };
+  try {
+    if (m.kimlikSifreli) return JSON.parse(coz(m.kimlikSifreli)) as Kimlik;
+    return { siteUrl: m.siteUrl, anahtar: m.anahtarSifreli ? coz(m.anahtarSifreli) : "", gizli: m.gizliSifreli ? coz(m.gizliSifreli) : "" };
+  } catch {
+    throw new KullaniciHatasi("Kayıtlı bağlantı bilgileri okunamadı (şifreleme anahtarı değişmiş olabilir). Bağlantı bilgilerini yeniden girip kaydedin.");
+  }
 }
 
 export async function magazaGetir(tx: Tx, platform: string): Promise<Magaza | null> {

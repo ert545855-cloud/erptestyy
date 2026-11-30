@@ -28,7 +28,12 @@ const sonuc = (s: IslemSonucu) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesa
 export async function baglantiKaydetEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
   return islem(async () => {
     const { servis, k, h } = await hazirla(fd.get("tur"), "duzenle");
-    const eski: KimlikDegerleri = h ? kimlikCoz(h) : {};
+    let eski: KimlikDegerleri = {};
+    try {
+      eski = h ? kimlikCoz(h) : {};
+    } catch {
+      // Okunamayan eski kayıt: formdaki değerlerle baştan kurulur
+    }
     const ham: Record<string, string> = {};
     for (const a of servis.alanlar) {
       const yeni = String(fd.get(a.ad) ?? "").trim();

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { Tx } from "@/db";
 import { entegrasyonHesaplari, firmaEklentileri } from "@/db/schema";
 import { coz, sifrele } from "@/lib/sifreleme";
-import type { KimlikDegerleri } from "./tanim";
+import { ServisHatasi, type KimlikDegerleri } from "./tanim";
 
 export type Hesap = typeof entegrasyonHesaplari.$inferSelect;
 export type Vt = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
@@ -24,7 +24,13 @@ export async function kullanilabilirHesap(tx: Tx, tur: string, eklenti: string):
   return h?.h ?? null;
 }
 
-export const kimlikCoz = (h: Pick<Hesap, "kimlikSifreli">): KimlikDegerleri => JSON.parse(coz(h.kimlikSifreli)) as KimlikDegerleri;
+export function kimlikCoz(h: Pick<Hesap, "kimlikSifreli">): KimlikDegerleri {
+  try {
+    return JSON.parse(coz(h.kimlikSifreli)) as KimlikDegerleri;
+  } catch {
+    throw new ServisHatasi("Kayıtlı bağlantı bilgileri okunamadı (şifreleme anahtarı değişmiş olabilir). Bilgileri yeniden girip kaydedin.");
+  }
+}
 
 export async function hesapKaydet(
   tx: Tx,

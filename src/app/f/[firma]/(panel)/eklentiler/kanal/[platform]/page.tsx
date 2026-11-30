@@ -83,8 +83,12 @@ export default async function KanalSayfasi({
       : "";
   const acikKimlik: Record<string, string> = {};
   if (m && duzenler) {
-    const kimlik = kimlikCoz(m);
-    for (const a of kanal.kimlikAlanlari) if (a.acik) acikKimlik[a.ad] = kimlik[a.ad] ?? "";
+    try {
+      const kimlik = kimlikCoz(m);
+      for (const a of kanal.kimlikAlanlari) if (a.acik) acikKimlik[a.ad] = kimlik[a.ad] ?? "";
+    } catch {
+      // Çözülemeyen eski kayıt: alanlar boş gösterilir, kullanıcı yeniden girer
+    }
   }
   const alanlar = kanal.kimlikAlanlari.map(({ ad, etiket, tip, ipucu, acik, istegeBagli }) => ({ ad, etiket, tip, ipucu, acik, istegeBagli }));
 
@@ -376,7 +380,13 @@ export default async function KanalSayfasi({
                   <Kopyala etiket="Teslim adresi" metin={webhookAdresi} />
                   <Kopyala
                     etiket="Gizli anahtar"
-                    metin={coz(m.webhookGizliSifreli)}
+                    metin={(() => {
+                      try {
+                        return coz(m.webhookGizliSifreli);
+                      } catch {
+                        return "Okunamadı: bağlantıyı yeniden kaydedin";
+                      }
+                    })()}
                   />
                 </KartIcerik>
               </Kart>

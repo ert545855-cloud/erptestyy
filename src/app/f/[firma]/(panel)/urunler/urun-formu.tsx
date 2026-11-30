@@ -73,7 +73,7 @@ export function UrunFormu({
             <Girdi id="ad" {...f.register("ad")} />
           </Alan>
           <Alan etiket="Stok kodu" ad="stokKodu" hata={e.stokKodu?.message}>
-            <Girdi id="stokKodu" {...f.register("stokKodu")} />
+            <Girdi id="stokKodu" placeholder="Boş bırakırsanız otomatik verilir" {...f.register("stokKodu")} />
           </Alan>
           <Alan etiket="Barkod" ad="barkod" hata={e.barkod?.message}>
             <div className="flex gap-2">

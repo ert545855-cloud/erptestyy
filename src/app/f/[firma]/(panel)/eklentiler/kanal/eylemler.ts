@@ -48,7 +48,12 @@ export async function kanalKaydetEylemi(_: IslemSonucu | null, fd: FormData): Pr
       siparisBelgeTuru: fd.get("siparisBelgeTuru") ?? "siparis",
     });
     // Boş bırakılan alanlarda kayıtlı değer korunur (gizli anahtarlar formda gösterilmez)
-    const eski: Kimlik = m ? kimlikCoz(m) : {};
+    let eski: Kimlik = {};
+    try {
+      eski = m ? kimlikCoz(m) : {};
+    } catch {
+      // Okunamayan eski kayıt: formdaki değerlerle baştan kurulur
+    }
     const ham: Record<string, string> = {};
     for (const a of kanal.kimlikAlanlari) {
       const yeni = String(fd.get(a.ad) ?? "").trim();

@@ -35,8 +35,12 @@ export default async function BaglantiSayfasi({ params }: { params: Promise<{ fi
   });
   const degerler: Record<string, string> = {};
   if (v.h && duzenler) {
-    const kimlik = kimlikCoz(v.h);
-    for (const a of servis.alanlar) if (a.acik) degerler[a.ad] = kimlik[a.ad] ?? "";
+    try {
+      const kimlik = kimlikCoz(v.h);
+      for (const a of servis.alanlar) if (a.acik) degerler[a.ad] = kimlik[a.ad] ?? "";
+    } catch {
+      // Okunamayan eski kayıt: alanlar boş gösterilir
+    }
   }
   const alanlar = servis.alanlar.map(({ ad, etiket, tip, secenekler, ipucu, acik, istegeBagli }) => ({ ad, etiket, tip, secenekler, ipucu, acik, istegeBagli }));
 

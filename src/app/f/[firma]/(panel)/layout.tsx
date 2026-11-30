@@ -5,6 +5,8 @@ import { and, count, eq, isNull, or } from "drizzle-orm";
 import { bildirimler } from "@/db/schema";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
 import { PanelMenu, type MenuOgesi } from "@/components/panel-menu";
+import { adminAdresi } from "@/lib/adresler";
+import { superAdminMi } from "@/lib/super-admin";
 import { temaCss } from "@/lib/tema";
 import { tarihYazi } from "@/lib/tarih";
 
@@ -52,6 +54,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   if (izinVar(k, "eklentiler")) ogeler.push({ etiket: "Eklentiler", yol: "/eklentiler", ikon: "eklentiler" });
   if (izinVar(k, "ayarlar") || izinVar(k, "kullanicilar")) ogeler.push({ etiket: "Ayarlar", yol: "/ayarlar", ikon: "ayarlar" });
   if (izinVar(k, "abonelik")) ogeler.push({ etiket: "Abonelik", yol: "/abonelik", ikon: "abonelik" });
+  if (superAdminMi({ eposta: k.kullanici.eposta, superAdmin: k.kullanici.superAdmin })) ogeler.push({ etiket: "Süper admin", yol: adminAdresi(), ikon: "admin", mutlak: true });
 
   let bant: React.ReactNode = null;
   if (k.adminGoruntuleme) {

@@ -25,6 +25,7 @@ import {
   Search,
   Globe,
   Store,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,11 @@ const IKONLAR = {
   analiz: TrendingUp,
   hazirlik: PackageCheck,
   asistan: Sparkles,
+  admin: ShieldCheck,
 } as const;
 
-export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLAR; rozet?: number };
+/** mutlak: yol firma tabanına eklenmez (ör. süper admin paneli) */
+export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLAR; rozet?: number; mutlak?: boolean };
 
 export function PanelMenu({
   ogeler,
@@ -105,7 +108,7 @@ export function PanelMenu({
         return (
           <Link
             key={o.yol + o.etiket}
-            href={`${taban}${o.yol}`}
+            href={o.mutlak ? o.yol : `${taban}${o.yol}`}
             onClick={() => setAcik(false)}
             aria-current={aktif ? "page" : undefined}
             className={cn(
@@ -175,7 +178,7 @@ export function PanelMenu({
   const bildirim = ogeler.find((o) => o.ikon === "bildirimler");
   const komutlar: KomutOgesi[] = [
     ...hizliIslemler.map((h) => ({ etiket: h.etiket, yol: `${taban}${h.yol}`, grup: "Hızlı işlemler" })),
-    ...ogeler.map((o) => ({ etiket: o.etiket, yol: `${taban}${o.yol}`, grup: "Sayfalar" })),
+    ...ogeler.map((o) => ({ etiket: o.etiket, yol: o.mutlak ? o.yol : `${taban}${o.yol}`, grup: "Sayfalar" })),
   ];
 
   const mobilMenu = acik && (

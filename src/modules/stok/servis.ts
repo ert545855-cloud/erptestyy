@@ -121,7 +121,16 @@ export async function urunBarkodlaBul(tx: Tx, barkod: string) {
   return u ?? null;
 }
 
-export async function urunKaydet(tx: Tx, k: B, g: z.output<typeof urunSemasi>, olay?: OlayToplayici) {
+/** Sıradaki otomatik stok kodu: URN-00001, URN-00002… */
+export async function yeniStokKodu(tx: Tx): Promise<string> {
+  const [r] = await tx
+    .select({ son: sql<number>`coalesce(max((substring(${urunler.stokKodu} from '^URN-(\d{1,9})$'))::int), 0)` })
+    .from(urunler);
+  return `URN-${String((r?.son ?? 0) + 1).padStart(5, "0")}`;
+}
+
+export async function urunKaydet(tx: Tx, k: B, girdi: z.output<typeof urunSemasi>, olay?: OlayToplayici) {
+  const g = girdi.stokKodu ? girdi : { ...girdi, stokKodu: await yeniStokKodu(tx) };
   const degerler = {
     ad: g.ad,
     stokKodu: g.stokKodu,

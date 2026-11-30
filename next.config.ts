@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   serverExternalPackages: ["pdfmake", "exceljs", "bwip-js", "nodemailer", "postgres"],
+  // Node 22'nin "module-sync" dışa aktarım koşuluyla yüklenen dosyalar izleyicide atlanıyor (exceljs → unzipper →
+  // … → generator-function/require.mjs). Standalone çıktıda eksik kalınca ürün ve dışa aktarım sayfaları 500 veriyordu.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/generator-function/**", "./node_modules/async-function/**", "./node_modules/set-cookie-parser/**"],
+  },
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },

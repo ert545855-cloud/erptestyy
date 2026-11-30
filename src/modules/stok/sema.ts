@@ -40,7 +40,8 @@ export const miktarAlani = (etiket = "Miktar") =>
 export const urunSemasi = z.object({
   id: opsiyonelUuid,
   ad: z.string().trim().min(2, "Ürün adı en az 2 karakter olmalı").max(200, "Ürün adı çok uzun"),
-  stokKodu: z.string().trim().min(1, "Stok kodu zorunludur").max(50, "Stok kodu en fazla 50 karakter"),
+  /** Boş bırakılırsa otomatik verilir (URN-00001…) */
+  stokKodu: z.string().trim().max(50, "Stok kodu en fazla 50 karakter").default(""),
   barkod: z
     .string()
     .trim()
