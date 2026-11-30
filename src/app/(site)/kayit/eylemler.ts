@@ -8,6 +8,7 @@ import { hataMesaji, zodHatalari, type IslemSonucu } from "@/lib/islem";
 import { kayitSemasi } from "@/modules/kayit/sema";
 import { altAlanAdiMusait, firmaKur, KayitHatasi } from "@/modules/kayit/servis";
 import { altAlanAdiSemasi } from "@/modules/kayit/sema";
+import { kuyruguArkadaIsle } from "@/modules/eposta/servis";
 
 export async function altAlanKontrol(ad: string): Promise<{ musait: boolean; mesaj?: string }> {
   const r = altAlanAdiSemasi.safeParse(ad);
@@ -25,6 +26,7 @@ export async function kayitOl(girdi: unknown): Promise<IslemSonucu<{ yonlendir: 
     const r = await firmaKur(p.data, { ip });
     // Oturumu aç (nextCookies eklentisi çerezi yanıta yazar)
     await auth().api.signInEmail({ body: { email: p.data.eposta, password: p.data.sifre }, headers: h });
+    kuyruguArkadaIsle();
     return { ok: true, mesaj: "Hesabınız hazır! Yönlendiriliyorsunuz…", veri: { yonlendir: firmaAdresi(r.slug) } };
   } catch (e) {
     if (e instanceof KayitHatasi) {

@@ -19,6 +19,7 @@ import {
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { OlayToplayici } from "@/eklentiler/olaylar";
+import { kuyruguArkadaIsle } from "@/modules/eposta/servis";
 import { PAKETTEN_BAGIMSIZ, type Eylem, type IzinAnahtari, type Modul } from "@/modules/yetki/izinler";
 
 export class YetkiHatasi extends Error {
@@ -270,6 +271,7 @@ export async function kiraciIslemiYap<T>(
   const olay = new OlayToplayici(k.firma.id, k.firma.altAlanAdi, k.kullanici.id);
   const sonuc = await kiraciIslemi(k.db, (tx) => fn(tx, k, olay));
   olay.bitir();
+  kuyruguArkadaIsle();
   return sonuc;
 }
 

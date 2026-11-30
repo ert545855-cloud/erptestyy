@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { after } from "next/server";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { sistemIslemi, type Tx } from "@/db";
 import { epostaKuyrugu, epostaSablonlari, firmaAyarlari, firmalar, type FirmaSmtp } from "@/db/schema";
@@ -184,4 +185,18 @@ export async function smtpTest(s: FirmaSmtp, alici: string): Promise<void> {
 export async function hemenGonder(istek: EpostaIstegi): Promise<void> {
   await sistemIslemi((tx) => epostaKuyrugaEkle(tx, istek));
   await kuyruguIsle(5).catch(() => undefined);
+}
+
+/**
+ * Ayrı bir cron servisi olmayan ortamlarda (ör. Render Free) kuyruğu, yanıt gönderildikten
+ * sonra arka planda işler. SMTP tanımlı değilse hiçbir şey yapmaz.
+ */
+export function kuyruguArkadaIsle(): void {
+  if (!env().SMTP_USER) return;
+  const is = () => kuyruguIsle(10).then(() => undefined, () => undefined);
+  try {
+    after(is);
+  } catch {
+    void is();
+  }
 }
