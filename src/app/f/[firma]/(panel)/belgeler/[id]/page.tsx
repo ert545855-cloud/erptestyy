@@ -8,14 +8,16 @@ import { DugmeBaglanti, Kart, Rozet, SayfaBasligi, Tablo, TB, TBaslik, TGovde, T
 import { OnayliIslem } from "@/components/istemci";
 import { miktarYazi, tutarYazi } from "@/lib/para";
 import { tarihYazi } from "@/lib/tarih";
-import { belgeDonusturEylemi, belgeEpostaEylemi, belgeIptalEylemi, belgeOnaylaEylemi } from "../eylemler";
+import { belgeDonusturEylemi, belgeEpostaEylemi, belgeIptalEylemi, belgeOnaylaEylemi, ebelgeGonderEylemi } from "../eylemler";
+import { ebelgeDurumu } from "@/modules/ebelge/servis";
 
 export default async function BelgeDetay({ params }: { params: Promise<{ firma: string; id: string }> }) {
   const { firma, id } = await params;
   const k = await kiraciGetir(firma);
   sayfaIzni(k, "satis");
-  const d = await kiraciOku(k, (tx) => belgeDetay(tx, id));
+  const [d, eb] = await kiraciOku(k, async (tx) => [await belgeDetay(tx, id), await ebelgeDurumu(tx, id)] as const);
   if (!d) notFound();
+  const ebelgeAcik = k.aktifEklentiler.has("efatura") && d.tur === "fatura" && d.yon === "satis";
   const t = k.taban;
   const yaz = !k.saltOkunur;
   const olustur = izinVar(k, "satis", "olustur") && yaz;
@@ -30,6 +32,21 @@ export default async function BelgeDetay({ params }: { params: Promise<{ firma: 
         {k.aktifEklentiler.has("eposta") && d.cari?.eposta && yaz && (
           <OnayliIslem eylem={belgeEpostaEylemi} onayMetni={`${d.cari.eposta} adresine e-posta gönderilsin mi?`} gizliAlanlar={{ id }}>
             E-posta gönder
+          </OnayliIslem>
+        )}
+        {ebelgeAcik && eb?.durum === "gonderildi" && (
+          <DugmeBaglanti href={`/api/ebelge/${eb.id}/pdf?firma=${firma}`} tur="cerceve" boyut="kucuk" prefetch={false} target="_blank">
+            <Download /> {eb.tur === "efatura" ? "e-Fatura" : "e-Arşiv"} PDF
+          </DugmeBaglanti>
+        )}
+        {ebelgeAcik && d.durum === "onaylandi" && eb?.durum !== "gonderildi" && olustur && (
+          <OnayliIslem
+            eylem={ebelgeGonderEylemi}
+            tur="ana"
+            onayMetni="Fatura GİB'e e-belge olarak gönderilsin mi? Alıcı e-Fatura mükellefiyse e-Fatura, değilse e-Arşiv kesilir. Gönderilen e-belge geri alınamaz, yalnız iptal edilebilir."
+            gizliAlanlar={{ id }}
+          >
+            e-Belge gönder
           </OnayliIslem>
         )}
         {d.durum === "taslak" && izinVar(k, "satis", "duzenle") && yaz && (
@@ -64,6 +81,12 @@ export default async function BelgeDetay({ params }: { params: Promise<{ firma: 
       <div className="mb-6 flex flex-wrap gap-3 text-sm">
         <Rozet tur={durumRenk[d.durum]}>{BELGE_DURUMLARI[d.durum]}</Rozet>
         {d.vadeTarihi && <span className="text-muted-foreground">Vade: {tarihYazi(d.vadeTarihi)}</span>}
+        {ebelgeAcik && eb && (
+          <Rozet tur={eb.durum === "gonderildi" ? "basari" : "tehlike"} title={eb.hata ?? undefined}>
+            {eb.durum === "gonderildi" ? `${eb.tur === "efatura" ? "e-Fatura" : "e-Arşiv"} gönderildi${eb.belgeNo ? ` · ${eb.belgeNo}` : ""}` : "e-Belge gönderilemedi"}
+          </Rozet>
+        )}
+        {ebelgeAcik && eb?.durum === "hata" && <span className="w-full text-xs text-destructive">{eb.hata}</span>}
         {d.kaynak && (
           <span className="text-muted-foreground">
             Kaynak: <Link href={`${t}/belgeler/${d.kaynak.id}`} className="text-primary">{d.kaynak.belgeNo}</Link>

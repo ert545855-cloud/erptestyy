@@ -1,7 +1,8 @@
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "@/db";
-import { belgeler, eticaretSiparisleri } from "@/db/schema";
+import { belgeler, cariler, eticaretSiparisleri } from "@/db/schema";
+import { mesajKuyrugaEkle, otomatikMesajAcik } from "@/modules/mesaj/servis";
 import { KullaniciHatasi } from "@/lib/islem";
 import { belgeDonustur, belgeOnayla } from "@/modules/satis/servis";
 import type { OlayToplayici } from "@/eklentiler/olaylar";
@@ -158,6 +159,22 @@ export async function durumDegistir(
         ...(ek.takipNo !== undefined ? { takipNo: ek.takipNo } : {}),
       })
       .where(and(eq(eticaretSiparisleri.id, s.id)));
+
+    // Müşteriye kargo bildirimi (SMS/WhatsApp bağlıysa ve ayar açıksa; işlem bitince gönderilir)
+    if (yeni === "kargolandi" && s.cariId && (await otomatikMesajAcik(tx, "kargoBildirimi", true))) {
+      const [c] = await tx.select({ telefon: cariler.telefon, unvan: cariler.unvan }).from(cariler).where(eq(cariler.id, s.cariId));
+      const firma = (ek.kargoFirmasi ?? s.kargoFirmasi) || "kargo";
+      const takip = ek.takipNo ?? s.takipNo;
+      await mesajKuyrugaEkle(tx, {
+        firmaId: s.firmaId,
+        kanal: "otomatik",
+        alici: c?.telefon,
+        metin: `${s.uzakNo ? `#${s.uzakNo} numaralı ` : ""}siparişiniz ${firma} ile kargoya verildi.${takip ? ` Takip no: ${takip}` : ""}`,
+        kaynak: "kargo",
+        cariId: s.cariId,
+        kullaniciId: k.kullanici.id,
+      });
+    }
   }
   return { faturalanan };
 }

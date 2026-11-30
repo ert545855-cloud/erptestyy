@@ -6,6 +6,9 @@ import { belgeSemasi, posSemasi } from "@/modules/satis/sema";
 import { belgeDonustur, belgeIptal, belgeKaydet, belgeOnayla, posSatis, posUrunAra } from "@/modules/satis/servis";
 import { belgeEpostala } from "@/modules/satis/pdf";
 import { urunBarkodlaBul } from "@/modules/stok/servis";
+import { kiraciIslemi } from "@/db";
+import { ebelgeGonder } from "@/modules/ebelge/servis";
+import { revalidatePath } from "next/cache";
 
 export async function belgeKaydetEylemi(girdi: unknown): Promise<IslemSonucu<{ id: string }>> {
   return islem(async () => {
@@ -49,6 +52,20 @@ export async function belgeEpostaEylemi(_: IslemSonucu | null, fd: FormData): Pr
     });
     return { hedef };
   }, "E-posta gönderim kuyruğuna eklendi");
+}
+
+/** Onaylı satış faturasını e-Fatura / e-Arşiv olarak GİB'e iletir (Nilvera) */
+export async function ebelgeGonderEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
+  return islem(async () => {
+    const id = String(fd.get("id"));
+    const k = await kiraciIslemiYap("satis", "olustur", async (_tx, k) => {
+      if (!k.aktifEklentiler.has("efatura")) throw new KullaniciHatasi("e-Fatura eklentisi kapalı");
+      return k;
+    });
+    const r = await ebelgeGonder((fn) => kiraciIslemi(k.db, fn), { firmaId: k.firma.id, kullaniciId: k.kullanici.id }, id);
+    revalidatePath("/f/[firma]/belgeler/[id]", "page");
+    return `${r.tur === "efatura" ? "e-Fatura" : "e-Arşiv fatura"} GİB'e iletildi${r.belgeNo ? ` · ${r.belgeNo}` : ""}.`;
+  }).then((s) => ({ ...s, mesaj: s.ok ? String(s.veri) : s.mesaj }));
 }
 
 /* ------------------------------- POS ------------------------------- */

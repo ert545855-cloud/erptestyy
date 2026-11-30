@@ -177,3 +177,114 @@ export const eticaretSiparisleri = erp.table(
     index("eticaret_siparis_firma_idx").on(t.firmaId, t.createdAt),
   ],
 );
+
+/* ======================================================================
+ * Dış servis hesapları (SMS, WhatsApp, e-belge, kargo, muhasebe, yedek)
+ * Firma başına servis türü başına tek hesap; kimlik bilgileri şifreli JSON.
+ * ====================================================================== */
+
+export const entegrasyonHesaplari = erp.table(
+  "entegrasyon_hesaplari",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    /** netgsm | whatsapp | nilvera | yurtici | aras | mng | geliver | parasut | ticimax | ideasoft | gdrive */
+    tur: text("tur").notNull(),
+    kimlikSifreli: text("kimlik_sifreli").notNull(),
+    ayarlar: jsonb("ayarlar").$type<Record<string, unknown>>().notNull().default({}),
+    aktif: boolean("aktif").notNull().default(true),
+    sonHata: text("son_hata"),
+    sonHataAt: timestamp("son_hata_at", { withTimezone: true }),
+    kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
+    ...zamanDamgalari,
+  },
+  (t) => [uniqueIndex("entegrasyon_hesap_tur_uq").on(t.firmaId, t.tur)],
+);
+
+/** Giden SMS ve WhatsApp mesajları (kuyruk + geçmiş) */
+export const mesajlar = erp.table(
+  "mesajlar",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    /** sms | whatsapp */
+    kanal: text("kanal").notNull(),
+    alici: text("alici").notNull(),
+    metin: text("metin").notNull(),
+    /** manuel | tahsilat | kargo | ... */
+    kaynak: text("kaynak").notNull().default("manuel"),
+    cariId: uuid("cari_id").references(() => cariler.id),
+    /** beklemede | gonderildi | hata */
+    durum: text("durum").notNull().default("beklemede"),
+    denemeSayisi: integer("deneme_sayisi").notNull().default(0),
+    hata: text("hata"),
+    saglayiciId: text("saglayici_id"),
+    sonrakiDeneme: timestamp("sonraki_deneme", { withTimezone: true }).notNull().defaultNow(),
+    gonderildiAt: timestamp("gonderildi_at", { withTimezone: true }),
+    kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("mesajlar_firma_idx").on(t.firmaId, t.createdAt),
+    index("mesajlar_bekleyen_idx").on(t.firmaId, t.sonrakiDeneme).where(sql`${t.durum} = 'beklemede'`),
+    index("mesajlar_cari_idx").on(t.cariId, t.kaynak, t.createdAt),
+  ],
+);
+
+/** GİB'e iletilen e-Fatura / e-Arşiv kayıtları (satış faturası başına bir tane) */
+export const eBelgeler = erp.table(
+  "e_belgeler",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    belgeId: uuid("belge_id")
+      .notNull()
+      .references(() => belgeler.id),
+    /** efatura | earsiv */
+    tur: text("tur").notNull(),
+    saglayici: text("saglayici").notNull().default("nilvera"),
+    uuid: uuid("uuid").notNull(),
+    belgeNo: text("belge_no"),
+    /** gonderildi | hata | iptal */
+    durum: text("durum").notNull(),
+    hata: text("hata"),
+    aliciEtiketi: text("alici_etiketi"),
+    kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
+    ...zamanDamgalari,
+  },
+  (t) => [uniqueIndex("e_belgeler_belge_uq").on(t.belgeId), index("e_belgeler_firma_idx").on(t.firmaId, t.createdAt)],
+);
+
+/** Müşteriye gönderilen ödeme bağlantıları (iyzico ile tahsilat) */
+export const odemeLinkleri = erp.table(
+  "odeme_linkleri",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    cariId: uuid("cari_id")
+      .notNull()
+      .references(() => cariler.id),
+    tutarKurus: integer("tutar_kurus").notNull(),
+    aciklama: text("aciklama"),
+    /** Bağlantıdaki tahmin edilemez anahtar (yalnız özeti saklanır) */
+    anahtarOzeti: text("anahtar_ozeti").notNull(),
+    /** bekliyor | odendi | iptal | suresi_doldu */
+    durum: text("durum").notNull().default("bekliyor"),
+    saglayiciToken: text("saglayici_token"),
+    odemeId: text("odeme_id"),
+    tahsilatId: uuid("tahsilat_id"),
+    sonGecerlilik: timestamp("son_gecerlilik", { withTimezone: true }).notNull(),
+    odendiAt: timestamp("odendi_at", { withTimezone: true }),
+    kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
+    ...zamanDamgalari,
+  },
+  (t) => [uniqueIndex("odeme_linkleri_anahtar_uq").on(t.anahtarOzeti), index("odeme_linkleri_firma_idx").on(t.firmaId, t.createdAt)],
+);

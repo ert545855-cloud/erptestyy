@@ -50,6 +50,13 @@
       "when": 1796060501689,
       "tag": "0006_analiz_ve_hazirlik",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796061554110,
+      "tag": "0007_iletisim_ve_ebelge",
+      "breakpoints": true
     }
   ]
 }
