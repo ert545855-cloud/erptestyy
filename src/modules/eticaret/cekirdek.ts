@@ -529,3 +529,60 @@ export async function tahminleriYenile(tx: Tx, m: Magaza) {
   }
   return liste.length;
 }
+
+/* ------------------------------ SwipeUp: ERP'den yayınlama ------------------------------ */
+
+/**
+ * ERP ürünlerini SwipeUp Store'da yayınlar: fotoğrafı ve satış fiyatı olan aktif ürünler sku (stok kodu) ile
+ * oluşturulur/güncellenir ve eşleşmeye yazılır. Bir çalıştırmada en fazla `enFazla` ürün (sonraki çalıştırma kaldığı yerden).
+ */
+export async function swipeupYayinlaToplu(vt: Vt, m: Magaza, enFazla = 60): Promise<{ yayinlanan: number; hatali: number; kalan: number; sonHata: string | null }> {
+  const { swipeupYayinla } = await import("./kanallar/swipeup");
+  const adaylar = await vt((tx) =>
+    tx
+      .select({
+        id: urunler.id,
+        ad: urunler.ad,
+        stokKodu: urunler.stokKodu,
+        aciklama: urunler.aciklama,
+        gorselUrl: urunler.gorselUrl,
+        satisFiyatiKurus: urunler.satisFiyatiKurus,
+        kdvDahil: urunler.kdvDahil,
+        kdvOrani: kdvOranlari.oran,
+        eslesmeId: eticaretUrunEslesmeleri.id,
+        stok: m.depoId
+          ? sql<string>`coalesce((select sum(h.miktar) from erp.stok_hareketleri h where h.urun_id = "urunler"."id" and h.depo_id = ${m.depoId}), 0)`
+          : sql<string>`coalesce((select sum(h.miktar) from erp.stok_hareketleri h where h.urun_id = "urunler"."id"), 0)`,
+      })
+      .from(urunler)
+      .innerJoin(kdvOranlari, eq(kdvOranlari.id, urunler.kdvOraniId))
+      .leftJoin(eticaretUrunEslesmeleri, and(eq(eticaretUrunEslesmeleri.urunId, urunler.id), eq(eticaretUrunEslesmeleri.magazaId, m.id)))
+      .where(and(isNull(urunler.deletedAt), eq(urunler.aktif, true), sql`${urunler.satisFiyatiKurus} > 0`, sql`${urunler.gorselUrl} like 'https://%'`))
+      // Önce hiç yayınlanmamış olanlar
+      .orderBy(sql`${eticaretUrunEslesmeleri.id} is not null`, urunler.ad),
+  );
+  const kimlik = kimlikCoz(m);
+  const yeni = adaylar.filter((a) => !a.eslesmeId);
+  const is = yeni.slice(0, enFazla);
+  let yayinlanan = 0;
+  let hatali = 0;
+  let sonHata: string | null = null;
+  for (const a of is) {
+    const fiyat = posFiyati({ satisFiyatiKurus: a.satisFiyatiKurus, kdvDahil: a.kdvDahil, kdvOrani: a.kdvOrani });
+    const stok = Math.max(0, Math.floor(Number(a.stok)));
+    try {
+      const uzakId = await swipeupYayinla(kimlik, { stokKodu: a.stokKodu, ad: a.ad, aciklama: a.aciklama, fiyatKurus: fiyat, stok, gorselUrl: a.gorselUrl }, true);
+      await vt((tx) =>
+        tx
+          .insert(eticaretUrunEslesmeleri)
+          .values({ firmaId: m.firmaId, magazaId: m.id, urunId: a.id, uzakUrunId: uzakId, uzakVaryasyonId: "", uzakSku: a.stokKodu, sonGonderilenStok: String(stok), sonGonderilenFiyatKurus: fiyat, sonSenkron: new Date() })
+          .onConflictDoNothing(),
+      );
+      yayinlanan++;
+    } catch (e) {
+      hatali++;
+      sonHata = (e as Error).message;
+    }
+  }
+  return { yayinlanan, hatali, kalan: Math.max(0, yeni.length - is.length), sonHata };
+}

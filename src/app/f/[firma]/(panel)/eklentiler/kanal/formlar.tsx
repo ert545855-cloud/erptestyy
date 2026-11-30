@@ -137,6 +137,11 @@ export function MagazaIslemleri({ platform, aktif, hakedis = false }: { platform
             <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Gönderiliyor…" onClick={sec("stok_gonder")}>
               Stok/fiyatı şimdi gönder
             </GonderDugmesi>
+            {platform === "swipeup" && (
+              <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Yayınlanıyor…" onClick={sec("yayinla")}>
+                ERP ürünlerini SwipeUp&apos;ta yayınla
+              </GonderDugmesi>
+            )}
             {hakedis && (
               <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Alınıyor…" onClick={sec("hakedis_al")}>
                 Hakedişleri al

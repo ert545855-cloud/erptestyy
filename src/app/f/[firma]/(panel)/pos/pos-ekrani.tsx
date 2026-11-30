@@ -2,16 +2,53 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Minus, Plus, Trash2, Search, CheckCircle2 } from "lucide-react";
+import { Minus, Plus, Trash2, Search, CheckCircle2, WifiOff, RefreshCw } from "lucide-react";
 import { Dugme, Girdi, Kart, Secim, Uyari } from "@/components/ui";
 import { BarkodOkuyucu } from "@/components/barkod-okuyucu";
 import { bolYuvarla, kurusaCevir, tl, tutarYazi } from "@/lib/para";
-import { posAraEylemi, posSatisEylemi } from "../belgeler/eylemler";
+import { posAraEylemi, posKatalogEylemi, posSatisEylemi } from "../belgeler/eylemler";
 
 type Bulunan = { id: string; ad: string; stokKodu: string; barkod: string | null; satisFiyatiKurus: number; kdvDahil: boolean; kdvOrani: number };
 type SepetSatiri = { urunId: string; ad: string; fiyatKurus: number; miktar: number };
 
 const posFiyati = (u: Bulunan) => (u.kdvDahil ? u.satisFiyatiKurus : bolYuvarla(u.satisFiyatiKurus * (100 + u.kdvOrani), 100));
+
+/* ---------------- İnternetsiz satış: tarayıcıda katalog ve bekleyen satış kuyruğu ---------------- */
+type PosIstegi = {
+  cariId?: string;
+  depoId: string;
+  kasaHesapId: string;
+  odemeYontemi: "nakit" | "kredi_karti" | "havale";
+  alinan?: string;
+  sepet: { urunId: string; miktar: string; fiyatKurus: number; iskontoYuzde: number }[];
+  istemciAnahtari: string;
+  satisZamani: string;
+};
+type Bekleyen = { istek: PosIstegi; toplamKurus: number; hata?: string };
+const oku = <T,>(anahtar: string, varsayilan: T): T => {
+  try {
+    const v = localStorage.getItem(anahtar);
+    return v ? (JSON.parse(v) as T) : varsayilan;
+  } catch {
+    return varsayilan;
+  }
+};
+const yaz = (anahtar: string, v: unknown) => {
+  try {
+    localStorage.setItem(anahtar, JSON.stringify(v));
+  } catch {
+    /* depolama dolu ya da kapalı */
+  }
+};
+/** Ağ hatası mı (sunucu yanıt vermedi) yoksa iş hatası mı (sunucu reddetti)? */
+const agHatasi = (e: unknown) => e instanceof TypeError || /fetch|network|failed|load/i.test(String((e as Error)?.message ?? ""));
+const yerelAra = (liste: Bulunan[], q: string) => {
+  const s = q.trim().toLocaleLowerCase("tr");
+  if (!s) return [];
+  const tam = liste.filter((u) => u.barkod === q.trim() || u.stokKodu.toLocaleLowerCase("tr") === s);
+  if (tam.length) return tam;
+  return liste.filter((u) => u.ad.toLocaleLowerCase("tr").includes(s) || u.stokKodu.toLocaleLowerCase("tr").includes(s)).slice(0, 20);
+};
 
 export function PosEkrani({
   firma,
@@ -38,12 +75,95 @@ export function PosEkrani({
   const [son, setSon] = useState<{ belgeId: string; belgeNo: string; toplamKurus: number; paraUstuKurus: number } | null>(null);
   const [bekliyor, baslat] = useTransition();
   const arama = useRef<HTMLInputElement>(null);
+  const KATALOG = `pos-katalog:${firma}`;
+  const KUYRUK = `pos-kuyruk:${firma}`;
+  const [cevrimici, setCevrimici] = useState(true);
+  const [katalog, setKatalog] = useState<Bulunan[]>([]);
+  const [kuyruk, setKuyruk] = useState<Bekleyen[]>([]);
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+
+  // Katalog: açılışta tarayıcıdakini kullan, bağlantı varsa 10 dakikada bir tazele
+  useEffect(() => {
+    setCevrimici(navigator.onLine);
+    setKatalog(oku<{ urunler: Bulunan[] }>(KATALOG, { urunler: [] }).urunler);
+    setKuyruk(oku<Bekleyen[]>(KUYRUK, []));
+    const tazele = () => {
+      if (!navigator.onLine) return;
+      posKatalogEylemi()
+        .then((u) => {
+          setKatalog(u as Bulunan[]);
+          yaz(KATALOG, { zaman: Date.now(), urunler: u });
+        })
+        .catch(() => undefined);
+    };
+    tazele();
+    const t = setInterval(tazele, 10 * 60_000);
+    const ac = () => setCevrimici(true);
+    const kapa = () => setCevrimici(false);
+    window.addEventListener("online", ac);
+    window.addEventListener("offline", kapa);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", ac);
+      window.removeEventListener("offline", kapa);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const kuyrukYaz = (k: Bekleyen[]) => {
+    setKuyruk(k);
+    yaz(KUYRUK, k);
+  };
+
+  // Bağlantı gelince bekleyen satışları sırayla gönder (aynı anahtar iki kez yazılmaz)
+  const kuyruguGonder = async () => {
+    if (gonderiliyor || !navigator.onLine) return;
+    const liste = oku<Bekleyen[]>(KUYRUK, []);
+    if (!liste.some((x) => !x.hata)) return;
+    setGonderiliyor(true);
+    const kalan: Bekleyen[] = [];
+    for (let i = 0; i < liste.length; i++) {
+      const b = liste[i]!;
+      if (b.hata) {
+        kalan.push(b);
+        continue;
+      }
+      try {
+        const r = await posSatisEylemi(b.istek);
+        if (!r.ok) kalan.push({ ...b, hata: r.mesaj ?? Object.values(r.hatalar ?? {})[0]?.[0] ?? "Sunucu satışı reddetti" });
+      } catch (e) {
+        if (agHatasi(e)) {
+          // Bağlantı yine koptu: bu ve sonrakiler sırayla bekler
+          kalan.push(...liste.slice(i));
+          break;
+        }
+        kalan.push(b);
+      }
+    }
+    // Gönderim sırasında yeni eklenen satışlar korunur
+    const simdiki = oku<Bekleyen[]>(KUYRUK, []);
+    const tekil = [...new Map([...kalan, ...simdiki.filter((x) => !liste.some((y) => y.istek.istemciAnahtari === x.istek.istemciAnahtari))].map((x) => [x.istek.istemciAnahtari, x])).values()];
+    kuyrukYaz(tekil);
+    setGonderiliyor(false);
+  };
+  useEffect(() => {
+    if (!cevrimici) return;
+    void kuyruguGonder();
+    const t = setInterval(() => void kuyruguGonder(), 30_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cevrimici]);
 
   useEffect(() => {
     if (q.trim().length < 2) return setSonuclar([]);
-    const t = setTimeout(() => posAraEylemi(q).then((r) => setSonuclar(r as Bulunan[])).catch(() => undefined), 250);
+    const t = setTimeout(() => {
+      if (!navigator.onLine) return setSonuclar(yerelAra(katalog, q));
+      posAraEylemi(q)
+        .then((r) => setSonuclar(r as Bulunan[]))
+        .catch(() => setSonuclar(yerelAra(katalog, q)));
+    }, 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, katalog]);
 
   useEffect(() => {
     if (yontem === "kredi_karti") setHesap(hesaplar.find((h) => h.tip === "pos")?.id ?? hesap);
@@ -65,7 +185,7 @@ export function PosEkrani({
   }
 
   async function barkodla(kod: string) {
-    const r = (await posAraEylemi(kod)) as Bulunan[];
+    const r = navigator.onLine ? await (posAraEylemi(kod) as Promise<Bulunan[]>).catch(() => yerelAra(katalog, kod)) : yerelAra(katalog, kod);
     const tam = r.find((x) => x.barkod === kod || x.stokKodu === kod);
     if (tam) ekle(tam);
     else setHata(`Ürün bulunamadı: ${kod}`);
@@ -81,21 +201,38 @@ export function PosEkrani({
 
   function tamamla() {
     setHata(null);
+    const istek: PosIstegi = {
+      cariId: cari || undefined,
+      depoId: depo,
+      kasaHesapId: hesap,
+      odemeYontemi: yontem,
+      alinan: alinan || undefined,
+      sepet: sepet.map((s) => ({ urunId: s.urunId, miktar: String(s.miktar), fiyatKurus: s.fiyatKurus, iskontoYuzde: 0 })),
+      istemciAnahtari: crypto.randomUUID(),
+      satisZamani: new Date().toISOString(),
+    };
+    const sepetiBosalt = () => {
+      setSepet([]);
+      setAlinan("");
+      setCari("");
+    };
+    const kuyrugaAl = () => {
+      kuyrukYaz([...oku<Bekleyen[]>(KUYRUK, []), { istek, toplamKurus: toplam }]);
+      setSon({ belgeId: "", belgeNo: "Çevrimdışı kaydedildi", toplamKurus: toplam, paraUstuKurus: alinanKurus > toplam ? alinanKurus - toplam : 0 });
+      sepetiBosalt();
+    };
+    if (!navigator.onLine) return kuyrugaAl();
     baslat(async () => {
-      const r = await posSatisEylemi({
-        cariId: cari || undefined,
-        depoId: depo,
-        kasaHesapId: hesap,
-        odemeYontemi: yontem,
-        alinan: alinan || undefined,
-        sepet: sepet.map((s) => ({ urunId: s.urunId, miktar: String(s.miktar), fiyatKurus: s.fiyatKurus, iskontoYuzde: 0 })),
-      });
-      if (r.ok && r.veri) {
-        setSon(r.veri);
-        setSepet([]);
-        setAlinan("");
-        setCari("");
-      } else setHata(r.mesaj ?? Object.values(r.hatalar ?? {})[0]?.[0] ?? "Satış tamamlanamadı");
+      try {
+        const r = await posSatisEylemi(istek);
+        if (r.ok && r.veri) {
+          setSon(r.veri);
+          sepetiBosalt();
+        } else setHata(r.mesaj ?? Object.values(r.hatalar ?? {})[0]?.[0] ?? "Satış tamamlanamadı");
+      } catch (e) {
+        if (agHatasi(e)) kuyrugaAl();
+        else setHata("Satış tamamlanamadı");
+      }
     });
   }
 
@@ -136,6 +273,33 @@ export function PosEkrani({
             ))}
           </Kart>
         )}
+        {(!cevrimici || kuyruk.length > 0) && (
+          <Uyari tur={kuyruk.some((x) => x.hata) ? "hata" : "uyari"}>
+            <div className="flex flex-wrap items-center gap-3">
+              {!cevrimici && (
+                <span className="flex items-center gap-1.5">
+                  <WifiOff className="h-4 w-4" /> İnternet yok — satışa devam edebilirsiniz ({katalog.length} ürün tarayıcıda).
+                </span>
+              )}
+              {kuyruk.length > 0 && (
+                <span>
+                  <b>{kuyruk.filter((x) => !x.hata).length}</b> satış gönderilmeyi bekliyor ({tl(kuyruk.reduce((t, x) => t + x.toplamKurus, 0))})
+                  {kuyruk.some((x) => x.hata) && <> · {kuyruk.filter((x) => x.hata).length} satış reddedildi: {kuyruk.find((x) => x.hata)?.hata}</>}
+                </span>
+              )}
+              {cevrimici && kuyruk.some((x) => !x.hata) && (
+                <Dugme tur="cerceve" boyut="kucuk" disabled={gonderiliyor} onClick={() => void kuyruguGonder()}>
+                  <RefreshCw className={gonderiliyor ? "animate-spin" : ""} /> Şimdi gönder
+                </Dugme>
+              )}
+              {kuyruk.some((x) => x.hata) && (
+                <Dugme tur="hayalet" boyut="kucuk" onClick={() => kuyrukYaz(kuyruk.filter((x) => !x.hata))}>
+                  Reddedilenleri temizle
+                </Dugme>
+              )}
+            </div>
+          </Uyari>
+        )}
         {hata && <Uyari tur="hata">{hata}</Uyari>}
         {son && (
           <Uyari tur="basari">
@@ -145,8 +309,12 @@ export function PosEkrani({
                 Satış tamamlandı: <b>{son.belgeNo}</b> · {tl(son.toplamKurus)}
                 {son.paraUstuKurus > 0 && <> · Para üstü: <b>{tl(son.paraUstuKurus)}</b></>}
               </span>
-              <a href={`/api/pdf/belge/${son.belgeId}?firma=${firma}`} target="_blank" className="text-primary underline">Fiş/Fatura PDF</a>
-              <Link href={`${taban}/belgeler/${son.belgeId}`} className="text-primary underline">Belgeyi aç</Link>
+              {son.belgeId && (
+                <>
+                  <a href={`/api/pdf/belge/${son.belgeId}?firma=${firma}`} target="_blank" className="text-primary underline">Fiş/Fatura PDF</a>
+                  <Link href={`${taban}/belgeler/${son.belgeId}`} className="text-primary underline">Belgeyi aç</Link>
+                </>
+              )}
             </div>
           </Uyari>
         )}

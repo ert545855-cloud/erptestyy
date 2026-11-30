@@ -315,3 +315,18 @@ export const bayiler = erp.table(
   },
   (t) => [uniqueIndex("bayiler_cari_uq").on(t.firmaId, t.cariId), uniqueIndex("bayiler_anahtar_uq").on(t.anahtarOzeti)],
 );
+
+/** Yapay zekâ asistanı günlük kullanım sayacı (firma başına kota) */
+export const aiKullanim = erp.table(
+  "ai_kullanim",
+  {
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    gun: date("gun", { mode: "string" }).notNull(),
+    istek: integer("istek").notNull().default(0),
+    girdiToken: integer("girdi_token").notNull().default(0),
+    ciktiToken: integer("cikti_token").notNull().default(0),
+  },
+  (t) => [uniqueIndex("ai_kullanim_firma_gun_uq").on(t.firmaId, t.gun)],
+);

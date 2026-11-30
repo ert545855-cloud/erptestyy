@@ -8,6 +8,7 @@ import { islem, KullaniciHatasi, type IslemSonucu } from "@/lib/islem";
 import { kiraciIslemiYap, type Kiraci } from "@/modules/kiraci/baglam";
 import {
   hakedisleriAl,
+  swipeupYayinlaToplu,
   hataliSiparisiSifirla,
   tahminleriYenile,
   hataYaz,
@@ -65,7 +66,7 @@ export async function kanalKaydetEylemi(_: IslemSonucu | null, fd: FormData): Pr
 
 export async function kanalIslemEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
   return islem(async () => {
-    const islemTuru = z.enum(["test", "urun_aktar", "stok_gonder", "siparis_al", "gecmis_al", "kapat", "ac", "yeniden_dene", "hakedis_al"]).parse(fd.get("islem"));
+    const islemTuru = z.enum(["test", "urun_aktar", "stok_gonder", "siparis_al", "gecmis_al", "kapat", "ac", "yeniden_dene", "hakedis_al", "yayinla"]).parse(fd.get("islem"));
     const { kanal, m, vt } = await hazirla(fd.get("platform"), islemTuru === "test" ? "goruntule" : "duzenle");
     if (!m) throw new KullaniciHatasi("Önce bağlantıyı kurun.");
     try {
@@ -88,6 +89,12 @@ export async function kanalIslemEylemi(_: IslemSonucu | null, fd: FormData): Pro
         case "gecmis_al": {
           const r = await siparisleriAl(vt, m, kanal, islemTuru === "gecmis_al" ? { gecmisGun: Math.min(90, Math.max(1, Number(fd.get("gun")) || 30)) } : {});
           return `${r.alinan} yeni sipariş alındı${r.hatali ? `, ${r.hatali} sipariş aktarılamadı` : ""}.`;
+        }
+        case "yayinla": {
+          if (kanal.platform !== "swipeup") throw new KullaniciHatasi("Bu işlem yalnız SwipeUp Store içindir.");
+          const r = await swipeupYayinlaToplu(vt, m);
+          if (r.yayinlanan === 0 && r.hatali === 0) return "Yayınlanacak yeni ürün yok (fotoğraflı ve satış fiyatı olan ürünler yayınlanır).";
+          return `${r.yayinlanan} ürün SwipeUp'ta yayınlandı${r.hatali ? `, ${r.hatali} ürün yayınlanamadı (${r.sonHata})` : ""}${r.kalan ? `; ${r.kalan} ürün için tekrar basın` : ""}.`;
         }
         case "hakedis_al": {
           if (!kanal.hakedisler) throw new KullaniciHatasi(`${kanal.ad} hakediş kaydı vermiyor; kesintiler ayarlardan tahmin edilir.`);

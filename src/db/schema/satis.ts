@@ -53,6 +53,8 @@ export const belgeler = erp.table(
     kdvToplamKurus: integer("kdv_toplam_kurus").notNull().default(0),
     genelToplamKurus: integer("genel_toplam_kurus").notNull().default(0),
     posSatisi: boolean("pos_satisi").notNull().default(false),
+    /** İstemcinin ürettiği tekil anahtar (internetsiz POS satışının iki kez yazılmaması için) */
+    istemciAnahtari: text("istemci_anahtari"),
     notlar: text("notlar"),
     kullaniciId: text("kullanici_id").references(() => kullanicilar.id),
     ...zamanDamgalari,
@@ -60,6 +62,7 @@ export const belgeler = erp.table(
   },
   (t) => [
     uniqueIndex("belgeler_firma_no_uq").on(t.firmaId, t.tur, t.yon, t.belgeNo),
+    uniqueIndex("belgeler_istemci_anahtari_uq").on(t.firmaId, t.istemciAnahtari).where(sql`${t.istemciAnahtari} is not null`),
     index("belgeler_firma_tarih_idx").on(t.firmaId, t.tur, t.yon, t.tarih),
     index("belgeler_cari_idx").on(t.firmaId, t.cariId),
     index("belgeler_kaynak_idx").on(t.kaynakBelgeId),

@@ -9,6 +9,7 @@ import { siteIzlemeEklentisi } from "./site-izleme";
 import { kanalEklentileri } from "./satis-kanali";
 import { smsEklentisi, whatsappEklentisi } from "./mesajlasma";
 import { efaturaEklentisi } from "./efatura";
+import { asistanEklentisi } from "./asistan";
 
 /** Kurulu tüm eklentiler. Yeni eklenti eklemek için buraya ekleyin. */
 export const EKLENTILER: EklentiTanimi[] = [
@@ -23,6 +24,7 @@ export const EKLENTILER: EklentiTanimi[] = [
   smsEklentisi,
   whatsappEklentisi,
   efaturaEklentisi,
+  asistanEklentisi,
 ];
 
 export const eklentiHaritasi = new Map(EKLENTILER.map((e) => [e.kod, e]));

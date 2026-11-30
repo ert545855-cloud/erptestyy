@@ -25,6 +25,7 @@ import {
   Search,
   Globe,
   Store,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
@@ -49,6 +50,7 @@ const IKONLAR = {
   eticaret: Store,
   analiz: TrendingUp,
   hazirlik: PackageCheck,
+  asistan: Sparkles,
 } as const;
 
 export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLAR; rozet?: number };

@@ -44,6 +44,12 @@ const semasi = z.object({
   /** SwipeUp yönetimi (süper admin → SwipeUp): uygulamanın adresi ve ERP köprü anahtarı. Anahtar yoksa bölüm kapalıdır. */
   SWIPEUP_URL: z.string().url().default("https://swipeup.live"),
   SWIPEUP_KOPRU_ANAHTARI: z.string().min(32).optional(),
+  /** Yapay zekâ asistanı (Anthropic Claude API). Boşsa asistan kapalıdır. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default("claude-sonnet-5-5"),
+  ANTHROPIC_BASE_URL: z.string().url().default("https://api.anthropic.com"),
+  /** Firma başına günlük asistan isteği sınırı */
+  AI_GUNLUK_LIMIT: z.coerce.number().int().min(1).default(200),
 });
 
 export type Env = z.infer<typeof semasi>;

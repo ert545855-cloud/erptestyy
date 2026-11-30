@@ -21,7 +21,7 @@ export default async function Bayiler({ params }: { params: Promise<{ firma: str
     cariler: await tx
       .select({ id: cariler.id, unvan: cariler.unvan })
       .from(cariler)
-      .where(and(isNull(cariler.deletedAt), sql`${cariler.tip} in ('musteri','her_ikisi')`, sql`not exists (select 1 from erp.bayiler b where b.cari_id = ${cariler.id})`))
+      .where(and(isNull(cariler.deletedAt), sql`${cariler.tip} in ('musteri','her_ikisi')`, sql`not exists (select 1 from erp.bayiler b where b.cari_id = "cariler"."id")`))
       .orderBy(asc(cariler.unvan)),
     mesajVar: (await mesajKanallari(tx)).length > 0,
   }));

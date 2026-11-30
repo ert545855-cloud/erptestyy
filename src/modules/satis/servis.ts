@@ -406,6 +406,14 @@ async function perakendeCari(tx: Tx, k: B): Promise<string> {
  * Hızlı satış: tek işlemde onaylı satış faturası + stok düşümü + cari borç + tahsilat + kasa girişi.
  */
 export async function posSatis(tx: Tx, k: B, g: z.output<typeof posSemasi>, olay?: OlayToplayici) {
+  // İnternetsiz kuyruktan tekrar gelen satış: ilk kayıt döndürülür
+  if (g.istemciAnahtari) {
+    const [onceki] = await tx
+      .select({ id: belgeler.id, belgeNo: belgeler.belgeNo, toplam: belgeler.genelToplamKurus })
+      .from(belgeler)
+      .where(eq(belgeler.istemciAnahtari, g.istemciAnahtari));
+    if (onceki) return { belgeId: onceki.id, belgeNo: onceki.belgeNo, toplamKurus: onceki.toplam, paraUstuKurus: 0, tekrar: true as const };
+  }
   const urunIdleri = [...new Set(g.sepet.map((s) => s.urunId))];
   const urunBilgi = await tx
     .select({
@@ -424,7 +432,10 @@ export async function posSatis(tx: Tx, k: B, g: z.output<typeof posSemasi>, olay
   if (harita.size !== urunIdleri.length) throw new BelgeHatasi("Sepette bulunamayan ürün var");
 
   const cariId = g.cariId ?? (await perakendeCari(tx, k));
-  const tarih = bugunIso();
+  // Kasada yapıldığı gün (internetsiz satış sonradan gönderildiyse); geleceğe ya da 7 günden eskiye izin verilmez
+  const bugun = bugunIso();
+  const satisGunu = g.satisZamani ? new Date(new Date(g.satisZamani).getTime() + 3 * 3600_000).toISOString().slice(0, 10) : bugun;
+  const tarih = satisGunu <= bugun && satisGunu >= gunEkle(bugun, -7) ? satisGunu : bugun;
   const h = satirlariHesapla(
     g.sepet.map((s) => {
       const u = harita.get(s.urunId)!;
@@ -460,6 +471,7 @@ export async function posSatis(tx: Tx, k: B, g: z.output<typeof posSemasi>, olay
       kdvToplamKurus: h.kdvToplamKurus,
       genelToplamKurus: h.genelToplamKurus,
       posSatisi: true,
+      istemciAnahtari: g.istemciAnahtari ?? null,
       kullaniciId: k.kullanici.id,
     })
     .returning({ id: belgeler.id });
@@ -503,7 +515,26 @@ export async function posSatis(tx: Tx, k: B, g: z.output<typeof posSemasi>, olay
   await olay?.yay(tx, "pos.satis", { belgeId, belgeNo, genelToplamKurus: h.genelToplamKurus });
 
   const paraUstu = g.alinan && g.alinan > h.genelToplamKurus ? g.alinan - h.genelToplamKurus : 0;
-  return { belgeId, belgeNo, toplamKurus: h.genelToplamKurus, paraUstuKurus: paraUstu };
+  return { belgeId, belgeNo, toplamKurus: h.genelToplamKurus, paraUstuKurus: paraUstu, tekrar: false as const };
+}
+
+/** İnternetsiz POS için ürün kataloğu (tarayıcıda saklanır; fiyatlar sunucuda yeniden hesaplanır) */
+export async function posKatalogu(tx: Tx) {
+  return tx
+    .select({
+      id: urunler.id,
+      ad: urunler.ad,
+      stokKodu: urunler.stokKodu,
+      barkod: urunler.barkod,
+      satisFiyatiKurus: urunler.satisFiyatiKurus,
+      kdvDahil: urunler.kdvDahil,
+      kdvOrani: kdvOranlari.oran,
+    })
+    .from(urunler)
+    .innerJoin(kdvOranlari, eq(kdvOranlari.id, urunler.kdvOraniId))
+    .where(and(isNull(urunler.deletedAt), eq(urunler.aktif, true)))
+    .orderBy(asc(urunler.ad))
+    .limit(10_000);
 }
 
 /** POS için hızlı ürün arama (ad/stok kodu/barkod) */

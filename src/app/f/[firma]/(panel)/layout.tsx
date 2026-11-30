@@ -43,6 +43,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
     ogeler.push({ etiket: "Raporlar", yol: "/raporlar", ikon: "raporlar" });
     ogeler.push({ etiket: "Analiz", yol: "/analiz", ikon: "analiz" });
   }
+  if (k.aktifEklentiler.has("asistan")) ogeler.push({ etiket: "Asistan", yol: "/asistan", ikon: "asistan" });
   if (k.aktifEklentiler.has("bildirimler")) ogeler.push({ etiket: "Bildirimler", yol: "/bildirimler", ikon: "bildirimler", rozet: okunmamis });
   const kanalVar = KANAL_KODLARI.some((x) => k.aktifEklentiler.has(x));
   if (kanalVar && izinVar(k, "satis")) ogeler.push({ etiket: "Sipariş hazırlama", yol: "/hazirlik", ikon: "hazirlik" });

@@ -3,7 +3,7 @@
 import { islem, KullaniciHatasi, type IslemSonucu } from "@/lib/islem";
 import { kiraciIslemiYap } from "@/modules/kiraci/baglam";
 import { belgeSemasi, posSemasi } from "@/modules/satis/sema";
-import { belgeDonustur, belgeIptal, belgeKaydet, belgeOnayla, posSatis, posUrunAra } from "@/modules/satis/servis";
+import { belgeDonustur, belgeIptal, belgeKaydet, belgeOnayla, posKatalogu, posSatis, posUrunAra } from "@/modules/satis/servis";
 import { belgeEpostala } from "@/modules/satis/pdf";
 import { urunBarkodlaBul } from "@/modules/stok/servis";
 import { kiraciIslemi } from "@/db";
@@ -86,4 +86,9 @@ export async function posAraEylemi(q: string) {
     }
     return posUrunAra(tx, q);
   });
+}
+
+/** İnternetsiz satış için ürün kataloğu (yalnız satış yapabilenlere) */
+export async function posKatalogEylemi() {
+  return kiraciIslemiYap("satis", "olustur", (tx) => posKatalogu(tx));
 }

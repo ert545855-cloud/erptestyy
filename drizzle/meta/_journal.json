@@ -64,6 +64,13 @@
       "when": 1796062913932,
       "tag": "0008_bayi_portali",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796063631316,
+      "tag": "0009_pos_asistan_swipeup",
+      "breakpoints": true
     }
   ]
 }

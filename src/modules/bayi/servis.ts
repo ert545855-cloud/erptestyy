@@ -89,7 +89,7 @@ export async function bayiKatalogu(tx: Tx, b: Bayi, { q = "", sayfa = 1 }: { q?:
       kritikStok: urunler.kritikStok,
       kdvOrani: kdvOranlari.oran,
       birim: sql<string>`(select kisaltma from erp.birimler where id = ${urunler.birimId})`,
-      stok: sql<string>`coalesce((select sum(h.miktar) from erp.stok_hareketleri h where h.urun_id = ${urunler.id}), 0)`,
+      stok: sql<string>`coalesce((select sum(h.miktar) from erp.stok_hareketleri h where h.urun_id = "urunler"."id"), 0)`,
     })
     .from(urunler)
     .innerJoin(kdvOranlari, eq(kdvOranlari.id, urunler.kdvOraniId))

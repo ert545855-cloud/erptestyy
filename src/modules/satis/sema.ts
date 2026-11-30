@@ -90,4 +90,8 @@ export const posSemasi = z.object({
       }),
     )
     .min(1, "Sepet boş"),
+  /** İnternetsiz satış: istemcinin ürettiği tekil anahtar (tekrar gönderimde aynı satış yazılmaz) */
+  istemciAnahtari: z.string().uuid().optional(),
+  /** İnternetsiz satış: satışın kasada yapıldığı an (ISO); son 7 gün içinde olmalı */
+  satisZamani: z.string().datetime({ offset: true }).optional(),
 });

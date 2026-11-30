@@ -1,0 +1,7298 @@
+{
+  "id": "a1fea02c-873d-4915-80de-b3e1eb6060aa",
+  "prevId": "aba1adf2-421c-470c-ba8f-c43f91568545",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "erp.abonelik_odemeleri": {
+      "name": "abonelik_odemeleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "abonelik_id": {
+          "name": "abonelik_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tutar_kurus": {
+          "name": "tutar_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iyzico_odeme_ref": {
+          "name": "iyzico_odeme_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fatura_no": {
+          "name": "fatura_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "odeme_tarihi": {
+          "name": "odeme_tarihi",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "ham_veri": {
+          "name": "ham_veri",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "abonelik_odemeleri_firma_idx": {
+          "name": "abonelik_odemeleri_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "odeme_tarihi",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "abonelik_odemeleri_firma_id_firmalar_id_fk": {
+          "name": "abonelik_odemeleri_firma_id_firmalar_id_fk",
+          "tableFrom": "abonelik_odemeleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "abonelik_odemeleri_abonelik_id_abonelikler_id_fk": {
+          "name": "abonelik_odemeleri_abonelik_id_abonelikler_id_fk",
+          "tableFrom": "abonelik_odemeleri",
+          "tableTo": "abonelikler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "abonelik_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.abonelikler": {
+      "name": "abonelikler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paket_id": {
+          "name": "paket_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durum": {
+          "name": "durum",
+          "type": "abonelik_durumu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'deneme'"
+        },
+        "periyot": {
+          "name": "periyot",
+          "type": "odeme_periyodu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aylik'"
+        },
+        "deneme_bitis": {
+          "name": "deneme_bitis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "donem_baslangic": {
+          "name": "donem_baslangic",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "donem_bitis": {
+          "name": "donem_bitis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ek_sure_bitis": {
+          "name": "ek_sure_bitis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_uyari_at": {
+          "name": "son_uyari_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iyzico_abonelik_ref": {
+          "name": "iyzico_abonelik_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iyzico_musteri_ref": {
+          "name": "iyzico_musteri_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iptal_at": {
+          "name": "iptal_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "abonelikler_firma_uq": {
+          "name": "abonelikler_firma_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "abonelikler_durum_idx": {
+          "name": "abonelikler_durum_idx",
+          "columns": [
+            {
+              "expression": "durum",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "abonelikler_iyzico_uq": {
+          "name": "abonelikler_iyzico_uq",
+          "columns": [
+            {
+              "expression": "iyzico_abonelik_ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "abonelikler_firma_id_firmalar_id_fk": {
+          "name": "abonelikler_firma_id_firmalar_id_fk",
+          "tableFrom": "abonelikler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "abonelikler_paket_id_paketler_id_fk": {
+          "name": "abonelikler_paket_id_paketler_id_fk",
+          "tableFrom": "abonelikler",
+          "tableTo": "paketler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "paket_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.admin_erisim_kayitlari": {
+      "name": "admin_erisim_kayitlari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "admin_id": {
+          "name": "admin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sebep": {
+          "name": "sebep",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip": {
+          "name": "ip",
+          "type": "inet",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baslangic": {
+          "name": "baslangic",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "bitis": {
+          "name": "bitis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "admin_erisim_firma_idx": {
+          "name": "admin_erisim_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "baslangic",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "admin_erisim_kayitlari_admin_id_kullanicilar_id_fk": {
+          "name": "admin_erisim_kayitlari_admin_id_kullanicilar_id_fk",
+          "tableFrom": "admin_erisim_kayitlari",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "admin_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "admin_erisim_kayitlari_firma_id_firmalar_id_fk": {
+          "name": "admin_erisim_kayitlari_firma_id_firmalar_id_fk",
+          "tableFrom": "admin_erisim_kayitlari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.bildirimler": {
+      "name": "bildirimler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baslik": {
+          "name": "baslik",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mesaj": {
+          "name": "mesaj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "baglanti": {
+          "name": "baglanti",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "okundu_at": {
+          "name": "okundu_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "bildirimler_firma_kullanici_idx": {
+          "name": "bildirimler_firma_kullanici_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kullanici_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bildirimler_firma_id_firmalar_id_fk": {
+          "name": "bildirimler_firma_id_firmalar_id_fk",
+          "tableFrom": "bildirimler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bildirimler_kullanici_id_kullanicilar_id_fk": {
+          "name": "bildirimler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "bildirimler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.davetler": {
+      "name": "davetler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eposta": {
+          "name": "eposta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol_id": {
+          "name": "rol_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "davet_eden": {
+          "name": "davet_eden",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_gecerlilik": {
+          "name": "son_gecerlilik",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kabul_at": {
+          "name": "kabul_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "davetler_firma_idx": {
+          "name": "davetler_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "davetler_firma_id_firmalar_id_fk": {
+          "name": "davetler_firma_id_firmalar_id_fk",
+          "tableFrom": "davetler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "davetler_rol_id_roller_id_fk": {
+          "name": "davetler_rol_id_roller_id_fk",
+          "tableFrom": "davetler",
+          "tableTo": "roller",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "rol_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "davetler_davet_eden_kullanicilar_id_fk": {
+          "name": "davetler_davet_eden_kullanicilar_id_fk",
+          "tableFrom": "davetler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "davet_eden"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "davetler_token_hash_unique": {
+          "name": "davetler_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.denetim_kayitlari": {
+      "name": "denetim_kayitlari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eylem": {
+          "name": "eylem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tablo": {
+          "name": "tablo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kayit_id": {
+          "name": "kayit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eski": {
+          "name": "eski",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "yeni": {
+          "name": "yeni",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ip": {
+          "name": "ip",
+          "type": "inet",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_ajani": {
+          "name": "kullanici_ajani",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "admin_goruntuleme": {
+          "name": "admin_goruntuleme",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "denetim_firma_zaman_idx": {
+          "name": "denetim_firma_zaman_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "denetim_tablo_kayit_idx": {
+          "name": "denetim_tablo_kayit_idx",
+          "columns": [
+            {
+              "expression": "tablo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kayit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.dogrulamalar": {
+      "name": "dogrulamalar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "dogrulamalar_identifier_idx": {
+          "name": "dogrulamalar_identifier_idx",
+          "columns": [
+            {
+              "expression": "identifier",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eklentiler": {
+      "name": "eklentiler",
+      "schema": "erp",
+      "columns": {
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategori": {
+          "name": "kategori",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "surum": {
+          "name": "surum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varsayilan_acik": {
+          "name": "varsayilan_acik",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "gerekli_paketler": {
+          "name": "gerekli_paketler",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eposta_kuyrugu": {
+      "name": "eposta_kuyrugu",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alici": {
+          "name": "alici",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "konu": {
+          "name": "konu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sablon": {
+          "name": "sablon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "html": {
+          "name": "html",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ekler": {
+          "name": "ekler",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'beklemede'"
+        },
+        "deneme_sayisi": {
+          "name": "deneme_sayisi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "hata": {
+          "name": "hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sonraki_deneme": {
+          "name": "sonraki_deneme",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "gonderildi_at": {
+          "name": "gonderildi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "eposta_kuyrugu_bekleyen_idx": {
+          "name": "eposta_kuyrugu_bekleyen_idx",
+          "columns": [
+            {
+              "expression": "sonraki_deneme",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"erp\".\"eposta_kuyrugu\".\"durum\" = 'beklemede'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eposta_kuyrugu_firma_idx": {
+          "name": "eposta_kuyrugu_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eposta_kuyrugu_firma_id_firmalar_id_fk": {
+          "name": "eposta_kuyrugu_firma_id_firmalar_id_fk",
+          "tableFrom": "eposta_kuyrugu",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eposta_sablonlari": {
+      "name": "eposta_sablonlari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "konu": {
+          "name": "konu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "govde": {
+          "name": "govde",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "eposta_sablonlari_firma_kod_uq": {
+          "name": "eposta_sablonlari_firma_kod_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kod",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eposta_sablonlari_firma_id_firmalar_id_fk": {
+          "name": "eposta_sablonlari_firma_id_firmalar_id_fk",
+          "tableFrom": "eposta_sablonlari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.firma_ayarlari": {
+      "name": "firma_ayarlari",
+      "schema": "erp",
+      "columns": {
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tema": {
+          "name": "tema",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "belge_onekleri": {
+          "name": "belge_onekleri",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "varsayilan_depo_id": {
+          "name": "varsayilan_depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "smtp": {
+          "name": "smtp",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "firma_ayarlari_firma_id_firmalar_id_fk": {
+          "name": "firma_ayarlari_firma_id_firmalar_id_fk",
+          "tableFrom": "firma_ayarlari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.firma_eklentileri": {
+      "name": "firma_eklentileri",
+      "schema": "erp",
+      "columns": {
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eklenti_kod": {
+          "name": "eklenti_kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "ayarlar": {
+          "name": "ayarlar",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "firma_eklentileri_firma_id_firmalar_id_fk": {
+          "name": "firma_eklentileri_firma_id_firmalar_id_fk",
+          "tableFrom": "firma_eklentileri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "firma_eklentileri_eklenti_kod_eklentiler_kod_fk": {
+          "name": "firma_eklentileri_eklenti_kod_eklentiler_kod_fk",
+          "tableFrom": "firma_eklentileri",
+          "tableTo": "eklentiler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "eklenti_kod"
+          ],
+          "columnsTo": [
+            "kod"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "firma_eklentileri_firma_id_eklenti_kod_pk": {
+          "name": "firma_eklentileri_firma_id_eklenti_kod_pk",
+          "columns": [
+            "firma_id",
+            "eklenti_kod"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.firma_talepleri": {
+      "name": "firma_talepleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'beklemede'"
+        },
+        "talep_eden": {
+          "name": "talep_eden",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tamamlandi_at": {
+          "name": "tamamlandi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "firma_talepleri_firma_idx": {
+          "name": "firma_talepleri_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "firma_talepleri_firma_id_firmalar_id_fk": {
+          "name": "firma_talepleri_firma_id_firmalar_id_fk",
+          "tableFrom": "firma_talepleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "firma_talepleri_talep_eden_kullanicilar_id_fk": {
+          "name": "firma_talepleri_talep_eden_kullanicilar_id_fk",
+          "tableFrom": "firma_talepleri",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "talep_eden"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.firmalar": {
+      "name": "firmalar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alt_alan_adi": {
+          "name": "alt_alan_adi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vergi_no": {
+          "name": "vergi_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vergi_dairesi": {
+          "name": "vergi_dairesi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "adres": {
+          "name": "adres",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eposta": {
+          "name": "eposta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_url": {
+          "name": "logo_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "firma_durumu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aktif'"
+        },
+        "askiya_alma_sebebi": {
+          "name": "askiya_alma_sebebi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kapatma_talebi_at": {
+          "name": "kapatma_talebi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "firmalar_alt_alan_adi_uq": {
+          "name": "firmalar_alt_alan_adi_uq",
+          "columns": [
+            {
+              "expression": "lower(\"alt_alan_adi\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "firmalar_durum_idx": {
+          "name": "firmalar_durum_idx",
+          "columns": [
+            {
+              "expression": "durum",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.hesaplar": {
+      "name": "hesaplar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "hesaplar_user_idx": {
+          "name": "hesaplar_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "hesaplar_user_id_kullanicilar_id_fk": {
+          "name": "hesaplar_user_id_kullanicilar_id_fk",
+          "tableFrom": "hesaplar",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.iyzico_olaylari": {
+      "name": "iyzico_olaylari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "olay_tipi": {
+          "name": "olay_tipi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referans": {
+          "name": "referans",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imza_gecerli": {
+          "name": "imza_gecerli",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ham_veri": {
+          "name": "ham_veri",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "islendi_at": {
+          "name": "islendi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hata": {
+          "name": "hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "iyzico_olaylari_uq": {
+          "name": "iyzico_olaylari_uq",
+          "columns": [
+            {
+              "expression": "olay_tipi",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "referans",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kullanicilar": {
+      "name": "kullanicilar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "super_admin": {
+          "name": "super_admin",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kullanicilar_email_uq": {
+          "name": "kullanicilar_email_uq",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kvkk_onaylari": {
+      "name": "kvkk_onaylari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metin_tipi": {
+          "name": "metin_tipi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metin_surumu": {
+          "name": "metin_surumu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip": {
+          "name": "ip",
+          "type": "inet",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "onay_at": {
+          "name": "onay_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kvkk_kullanici_idx": {
+          "name": "kvkk_kullanici_idx",
+          "columns": [
+            {
+              "expression": "kullanici_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kvkk_onaylari_kullanici_id_kullanicilar_id_fk": {
+          "name": "kvkk_onaylari_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "kvkk_onaylari",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kvkk_onaylari_firma_id_firmalar_id_fk": {
+          "name": "kvkk_onaylari_firma_id_firmalar_id_fk",
+          "tableFrom": "kvkk_onaylari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.oturumlar": {
+      "name": "oturumlar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "oturumlar_user_idx": {
+          "name": "oturumlar_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "oturumlar_user_id_kullanicilar_id_fk": {
+          "name": "oturumlar_user_id_kullanicilar_id_fk",
+          "tableFrom": "oturumlar",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "oturumlar_token_unique": {
+          "name": "oturumlar_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.paketler": {
+      "name": "paketler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aylik_fiyat_kurus": {
+          "name": "aylik_fiyat_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yillik_fiyat_kurus": {
+          "name": "yillik_fiyat_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kullanici_limiti": {
+          "name": "kullanici_limiti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "urun_limiti": {
+          "name": "urun_limiti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "depo_limiti": {
+          "name": "depo_limiti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "moduller": {
+          "name": "moduller",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "ozellikler": {
+          "name": "ozellikler",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "iyzico_aylik_plan_ref": {
+          "name": "iyzico_aylik_plan_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iyzico_yillik_plan_ref": {
+          "name": "iyzico_yillik_plan_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sira": {
+          "name": "sira",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "paketler_kod_unique": {
+          "name": "paketler_kod_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "kod"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.rol_izinleri": {
+      "name": "rol_izinleri",
+      "schema": "erp",
+      "columns": {
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol_id": {
+          "name": "rol_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "modul": {
+          "name": "modul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eylem": {
+          "name": "eylem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rol_izinleri_firma_idx": {
+          "name": "rol_izinleri_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rol_izinleri_firma_id_firmalar_id_fk": {
+          "name": "rol_izinleri_firma_id_firmalar_id_fk",
+          "tableFrom": "rol_izinleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "rol_izinleri_rol_id_roller_id_fk": {
+          "name": "rol_izinleri_rol_id_roller_id_fk",
+          "tableFrom": "rol_izinleri",
+          "tableTo": "roller",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "rol_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "rol_izinleri_rol_id_modul_eylem_pk": {
+          "name": "rol_izinleri_rol_id_modul_eylem_pk",
+          "columns": [
+            "rol_id",
+            "modul",
+            "eylem"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.roller": {
+      "name": "roller",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sistem_rolu": {
+          "name": "sistem_rolu",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "roller_firma_kod_uq": {
+          "name": "roller_firma_kod_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kod",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "roller_firma_id_firmalar_id_fk": {
+          "name": "roller_firma_id_firmalar_id_fk",
+          "tableFrom": "roller",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.uyelikler": {
+      "name": "uyelikler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol_id": {
+          "name": "rol_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "uyelikler_firma_kullanici_uq": {
+          "name": "uyelikler_firma_kullanici_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kullanici_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "uyelikler_kullanici_idx": {
+          "name": "uyelikler_kullanici_idx",
+          "columns": [
+            {
+              "expression": "kullanici_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "uyelikler_firma_id_firmalar_id_fk": {
+          "name": "uyelikler_firma_id_firmalar_id_fk",
+          "tableFrom": "uyelikler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "uyelikler_kullanici_id_kullanicilar_id_fk": {
+          "name": "uyelikler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "uyelikler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "uyelikler_rol_id_roller_id_fk": {
+          "name": "uyelikler_rol_id_roller_id_fk",
+          "tableFrom": "uyelikler",
+          "tableTo": "roller",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "rol_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.webhook_abonelikleri": {
+      "name": "webhook_abonelikleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "olaylar": {
+          "name": "olaylar",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gizli_anahtar": {
+          "name": "gizli_anahtar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "son_durum": {
+          "name": "son_durum",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "webhook_firma_idx": {
+          "name": "webhook_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "webhook_abonelikleri_firma_id_firmalar_id_fk": {
+          "name": "webhook_abonelikleri_firma_id_firmalar_id_fk",
+          "tableFrom": "webhook_abonelikleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.birimler": {
+      "name": "birimler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kisaltma": {
+          "name": "kisaltma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ondalikli": {
+          "name": "ondalikli",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "birimler_firma_kisaltma_uq": {
+          "name": "birimler_firma_kisaltma_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kisaltma",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "birimler_firma_id_firmalar_id_fk": {
+          "name": "birimler_firma_id_firmalar_id_fk",
+          "tableFrom": "birimler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.depo_transferleri": {
+      "name": "depo_transferleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kaynak_depo_id": {
+          "name": "kaynak_depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hedef_depo_id": {
+          "name": "hedef_depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "depo_transferleri_firma_idx": {
+          "name": "depo_transferleri_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "depo_transferleri_firma_id_firmalar_id_fk": {
+          "name": "depo_transferleri_firma_id_firmalar_id_fk",
+          "tableFrom": "depo_transferleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "depo_transferleri_kaynak_depo_id_depolar_id_fk": {
+          "name": "depo_transferleri_kaynak_depo_id_depolar_id_fk",
+          "tableFrom": "depo_transferleri",
+          "tableTo": "depolar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kaynak_depo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "depo_transferleri_hedef_depo_id_depolar_id_fk": {
+          "name": "depo_transferleri_hedef_depo_id_depolar_id_fk",
+          "tableFrom": "depo_transferleri",
+          "tableTo": "depolar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "hedef_depo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "depo_transferleri_kullanici_id_kullanicilar_id_fk": {
+          "name": "depo_transferleri_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "depo_transferleri",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.depolar": {
+      "name": "depolar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "adres": {
+          "name": "adres",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "varsayilan": {
+          "name": "varsayilan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "depolar_firma_kod_uq": {
+          "name": "depolar_firma_kod_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kod",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "depolar_firma_varsayilan_uq": {
+          "name": "depolar_firma_varsayilan_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"erp\".\"depolar\".\"varsayilan\" and \"erp\".\"depolar\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "depolar_firma_id_firmalar_id_fk": {
+          "name": "depolar_firma_id_firmalar_id_fk",
+          "tableFrom": "depolar",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kategoriler": {
+      "name": "kategoriler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ust_kategori_id": {
+          "name": "ust_kategori_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kategoriler_firma_idx": {
+          "name": "kategoriler_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kategoriler_firma_id_firmalar_id_fk": {
+          "name": "kategoriler_firma_id_firmalar_id_fk",
+          "tableFrom": "kategoriler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kategoriler_ust_kategori_id_kategoriler_id_fk": {
+          "name": "kategoriler_ust_kategori_id_kategoriler_id_fk",
+          "tableFrom": "kategoriler",
+          "tableTo": "kategoriler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "ust_kategori_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kdv_oranlari": {
+      "name": "kdv_oranlari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oran": {
+          "name": "oran",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varsayilan": {
+          "name": "varsayilan",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kdv_oranlari_firma_oran_uq": {
+          "name": "kdv_oranlari_firma_oran_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "oran",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kdv_oranlari_firma_id_firmalar_id_fk": {
+          "name": "kdv_oranlari_firma_id_firmalar_id_fk",
+          "tableFrom": "kdv_oranlari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.stok_hareketleri": {
+      "name": "stok_hareketleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "urun_id": {
+          "name": "urun_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depo_id": {
+          "name": "depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "stok_hareket_tipi",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "miktar": {
+          "name": "miktar",
+          "type": "numeric(18, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "birim_maliyet_kurus": {
+          "name": "birim_maliyet_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "belge_id": {
+          "name": "belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transfer_id": {
+          "name": "transfer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "stok_hareketleri_firma_urun_depo_idx": {
+          "name": "stok_hareketleri_firma_urun_depo_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urun_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "depo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stok_hareketleri_firma_tarih_idx": {
+          "name": "stok_hareketleri_firma_tarih_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stok_hareketleri_belge_idx": {
+          "name": "stok_hareketleri_belge_idx",
+          "columns": [
+            {
+              "expression": "belge_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stok_hareketleri_firma_id_firmalar_id_fk": {
+          "name": "stok_hareketleri_firma_id_firmalar_id_fk",
+          "tableFrom": "stok_hareketleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stok_hareketleri_urun_id_urunler_id_fk": {
+          "name": "stok_hareketleri_urun_id_urunler_id_fk",
+          "tableFrom": "stok_hareketleri",
+          "tableTo": "urunler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "urun_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stok_hareketleri_depo_id_depolar_id_fk": {
+          "name": "stok_hareketleri_depo_id_depolar_id_fk",
+          "tableFrom": "stok_hareketleri",
+          "tableTo": "depolar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "depo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stok_hareketleri_transfer_id_depo_transferleri_id_fk": {
+          "name": "stok_hareketleri_transfer_id_depo_transferleri_id_fk",
+          "tableFrom": "stok_hareketleri",
+          "tableTo": "depo_transferleri",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "transfer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "stok_hareketleri_kullanici_id_kullanicilar_id_fk": {
+          "name": "stok_hareketleri_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "stok_hareketleri",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.urunler": {
+      "name": "urunler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stok_kodu": {
+          "name": "stok_kodu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "barkod": {
+          "name": "barkod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kategori_id": {
+          "name": "kategori_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "birim_id": {
+          "name": "birim_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kdv_orani_id": {
+          "name": "kdv_orani_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alis_fiyati_kurus": {
+          "name": "alis_fiyati_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "satis_fiyati_kurus": {
+          "name": "satis_fiyati_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "kdv_dahil": {
+          "name": "kdv_dahil",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "kritik_stok": {
+          "name": "kritik_stok",
+          "type": "numeric(18, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "gorsel_url": {
+          "name": "gorsel_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "urunler_firma_stok_kodu_uq": {
+          "name": "urunler_firma_stok_kodu_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "stok_kodu",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"erp\".\"urunler\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "urunler_firma_barkod_uq": {
+          "name": "urunler_firma_barkod_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "barkod",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"erp\".\"urunler\".\"barkod\" is not null and \"erp\".\"urunler\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "urunler_firma_ad_idx": {
+          "name": "urunler_firma_ad_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ad",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "urunler_kategori_idx": {
+          "name": "urunler_kategori_idx",
+          "columns": [
+            {
+              "expression": "kategori_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "urunler_firma_id_firmalar_id_fk": {
+          "name": "urunler_firma_id_firmalar_id_fk",
+          "tableFrom": "urunler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "urunler_kategori_id_kategoriler_id_fk": {
+          "name": "urunler_kategori_id_kategoriler_id_fk",
+          "tableFrom": "urunler",
+          "tableTo": "kategoriler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kategori_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "urunler_birim_id_birimler_id_fk": {
+          "name": "urunler_birim_id_birimler_id_fk",
+          "tableFrom": "urunler",
+          "tableTo": "birimler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "birim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "urunler_kdv_orani_id_kdv_oranlari_id_fk": {
+          "name": "urunler_kdv_orani_id_kdv_oranlari_id_fk",
+          "tableFrom": "urunler",
+          "tableTo": "kdv_oranlari",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kdv_orani_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.cari_hareketler": {
+      "name": "cari_hareketler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "cari_hareket_tipi",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "current_date"
+        },
+        "vade_tarihi": {
+          "name": "vade_tarihi",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "borc_kurus": {
+          "name": "borc_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "alacak_kurus": {
+          "name": "alacak_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "belge_id": {
+          "name": "belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tahsilat_odeme_id": {
+          "name": "tahsilat_odeme_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cari_hareketler_firma_cari_tarih_idx": {
+          "name": "cari_hareketler_firma_cari_tarih_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cari_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cari_hareketler_vade_idx": {
+          "name": "cari_hareketler_vade_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vade_tarihi",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cari_hareketler_firma_id_firmalar_id_fk": {
+          "name": "cari_hareketler_firma_id_firmalar_id_fk",
+          "tableFrom": "cari_hareketler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cari_hareketler_cari_id_cariler_id_fk": {
+          "name": "cari_hareketler_cari_id_cariler_id_fk",
+          "tableFrom": "cari_hareketler",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cari_hareketler_kullanici_id_kullanicilar_id_fk": {
+          "name": "cari_hareketler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "cari_hareketler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.cariler": {
+      "name": "cariler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "cari_tipi",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'musteri'"
+        },
+        "kod": {
+          "name": "kod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unvan": {
+          "name": "unvan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vergi_no": {
+          "name": "vergi_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tc_kimlik_no": {
+          "name": "tc_kimlik_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vergi_dairesi": {
+          "name": "vergi_dairesi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "adres": {
+          "name": "adres",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "il": {
+          "name": "il",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ilce": {
+          "name": "ilce",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eposta": {
+          "name": "eposta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "risk_limiti_kurus": {
+          "name": "risk_limiti_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vade_gun": {
+          "name": "vade_gun",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "notlar": {
+          "name": "notlar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "cariler_firma_kod_uq": {
+          "name": "cariler_firma_kod_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kod",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"erp\".\"cariler\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cariler_firma_unvan_idx": {
+          "name": "cariler_firma_unvan_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "unvan",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cariler_firma_vergi_idx": {
+          "name": "cariler_firma_vergi_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vergi_no",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cariler_firma_id_firmalar_id_fk": {
+          "name": "cariler_firma_id_firmalar_id_fk",
+          "tableFrom": "cariler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.tahsilat_odemeler": {
+      "name": "tahsilat_odemeler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yon": {
+          "name": "yon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yontem": {
+          "name": "yontem",
+          "type": "odeme_yontemi",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tutar_kurus": {
+          "name": "tutar_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "current_date"
+        },
+        "kasa_hesap_id": {
+          "name": "kasa_hesap_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cek_no": {
+          "name": "cek_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cek_vade": {
+          "name": "cek_vade",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "tahsilat_odemeler_firma_tarih_idx": {
+          "name": "tahsilat_odemeler_firma_tarih_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tahsilat_odemeler_firma_id_firmalar_id_fk": {
+          "name": "tahsilat_odemeler_firma_id_firmalar_id_fk",
+          "tableFrom": "tahsilat_odemeler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "tahsilat_odemeler_cari_id_cariler_id_fk": {
+          "name": "tahsilat_odemeler_cari_id_cariler_id_fk",
+          "tableFrom": "tahsilat_odemeler",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tahsilat_odemeler_kullanici_id_kullanicilar_id_fk": {
+          "name": "tahsilat_odemeler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "tahsilat_odemeler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.belge_numara_sayaclari": {
+      "name": "belge_numara_sayaclari",
+      "schema": "erp",
+      "columns": {
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tur": {
+          "name": "tur",
+          "type": "belge_turu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yon": {
+          "name": "yon",
+          "type": "belge_yonu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yil": {
+          "name": "yil",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "son_no": {
+          "name": "son_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "belge_numara_sayaclari_firma_id_firmalar_id_fk": {
+          "name": "belge_numara_sayaclari_firma_id_firmalar_id_fk",
+          "tableFrom": "belge_numara_sayaclari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "belge_numara_sayaclari_firma_id_tur_yon_yil_pk": {
+          "name": "belge_numara_sayaclari_firma_id_tur_yon_yil_pk",
+          "columns": [
+            "firma_id",
+            "tur",
+            "yon",
+            "yil"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.belge_satirlari": {
+      "name": "belge_satirlari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "belge_id": {
+          "name": "belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sira": {
+          "name": "sira",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "urun_id": {
+          "name": "urun_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "miktar": {
+          "name": "miktar",
+          "type": "numeric(18, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "birim": {
+          "name": "birim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'adet'"
+        },
+        "birim_fiyat_kurus": {
+          "name": "birim_fiyat_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iskonto_yuzde_x100": {
+          "name": "iskonto_yuzde_x100",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "kdv_orani": {
+          "name": "kdv_orani",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tutar_kurus": {
+          "name": "tutar_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kdv_tutari_kurus": {
+          "name": "kdv_tutari_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "belge_satirlari_belge_idx": {
+          "name": "belge_satirlari_belge_idx",
+          "columns": [
+            {
+              "expression": "belge_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "belge_satirlari_urun_idx": {
+          "name": "belge_satirlari_urun_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urun_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "belge_satirlari_firma_id_firmalar_id_fk": {
+          "name": "belge_satirlari_firma_id_firmalar_id_fk",
+          "tableFrom": "belge_satirlari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "belge_satirlari_belge_id_belgeler_id_fk": {
+          "name": "belge_satirlari_belge_id_belgeler_id_fk",
+          "tableFrom": "belge_satirlari",
+          "tableTo": "belgeler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "belge_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "belge_satirlari_urun_id_urunler_id_fk": {
+          "name": "belge_satirlari_urun_id_urunler_id_fk",
+          "tableFrom": "belge_satirlari",
+          "tableTo": "urunler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "urun_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.belgeler": {
+      "name": "belgeler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tur": {
+          "name": "tur",
+          "type": "belge_turu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "yon": {
+          "name": "yon",
+          "type": "belge_yonu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "belge_no": {
+          "name": "belge_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "depo_id": {
+          "name": "depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "current_date"
+        },
+        "vade_tarihi": {
+          "name": "vade_tarihi",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "belge_durumu",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'taslak'"
+        },
+        "kaynak_belge_id": {
+          "name": "kaynak_belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ara_toplam_kurus": {
+          "name": "ara_toplam_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "iskonto_kurus": {
+          "name": "iskonto_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "kdv_toplam_kurus": {
+          "name": "kdv_toplam_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "genel_toplam_kurus": {
+          "name": "genel_toplam_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "pos_satisi": {
+          "name": "pos_satisi",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "istemci_anahtari": {
+          "name": "istemci_anahtari",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notlar": {
+          "name": "notlar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "belgeler_firma_no_uq": {
+          "name": "belgeler_firma_no_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "yon",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "belge_no",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "belgeler_istemci_anahtari_uq": {
+          "name": "belgeler_istemci_anahtari_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "istemci_anahtari",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"erp\".\"belgeler\".\"istemci_anahtari\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "belgeler_firma_tarih_idx": {
+          "name": "belgeler_firma_tarih_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "yon",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "belgeler_cari_idx": {
+          "name": "belgeler_cari_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cari_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "belgeler_kaynak_idx": {
+          "name": "belgeler_kaynak_idx",
+          "columns": [
+            {
+              "expression": "kaynak_belge_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "belgeler_firma_id_firmalar_id_fk": {
+          "name": "belgeler_firma_id_firmalar_id_fk",
+          "tableFrom": "belgeler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "belgeler_cari_id_cariler_id_fk": {
+          "name": "belgeler_cari_id_cariler_id_fk",
+          "tableFrom": "belgeler",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "belgeler_depo_id_depolar_id_fk": {
+          "name": "belgeler_depo_id_depolar_id_fk",
+          "tableFrom": "belgeler",
+          "tableTo": "depolar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "depo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "belgeler_kaynak_belge_id_belgeler_id_fk": {
+          "name": "belgeler_kaynak_belge_id_belgeler_id_fk",
+          "tableFrom": "belgeler",
+          "tableTo": "belgeler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kaynak_belge_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "belgeler_kullanici_id_kullanicilar_id_fk": {
+          "name": "belgeler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "belgeler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kasa_hareketleri": {
+      "name": "kasa_hareketleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hesap_id": {
+          "name": "hesap_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "current_date"
+        },
+        "tutar_kurus": {
+          "name": "tutar_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kaynak_tip": {
+          "name": "kaynak_tip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kaynak_id": {
+          "name": "kaynak_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kasa_hareketleri_firma_hesap_tarih_idx": {
+          "name": "kasa_hareketleri_firma_hesap_tarih_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hesap_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tarih",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kasa_hareketleri_firma_id_firmalar_id_fk": {
+          "name": "kasa_hareketleri_firma_id_firmalar_id_fk",
+          "tableFrom": "kasa_hareketleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kasa_hareketleri_hesap_id_kasa_hesaplari_id_fk": {
+          "name": "kasa_hareketleri_hesap_id_kasa_hesaplari_id_fk",
+          "tableFrom": "kasa_hareketleri",
+          "tableTo": "kasa_hesaplari",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "hesap_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kasa_hareketleri_kullanici_id_kullanicilar_id_fk": {
+          "name": "kasa_hareketleri_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "kasa_hareketleri",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.kasa_hesaplari": {
+      "name": "kasa_hesaplari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "kasa_hesap_tipi",
+          "typeSchema": "erp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "banka_adi": {
+          "name": "banka_adi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iban": {
+          "name": "iban",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "para_birimi": {
+          "name": "para_birimi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'TRY'"
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kasa_hesaplari_firma_idx": {
+          "name": "kasa_hesaplari_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kasa_hesaplari_firma_id_firmalar_id_fk": {
+          "name": "kasa_hesaplari_firma_id_firmalar_id_fk",
+          "tableFrom": "kasa_hesaplari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.ai_kullanim": {
+      "name": "ai_kullanim",
+      "schema": "erp",
+      "columns": {
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gun": {
+          "name": "gun",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "istek": {
+          "name": "istek",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "girdi_token": {
+          "name": "girdi_token",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "cikti_token": {
+          "name": "cikti_token",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "ai_kullanim_firma_gun_uq": {
+          "name": "ai_kullanim_firma_gun_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "gun",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ai_kullanim_firma_id_firmalar_id_fk": {
+          "name": "ai_kullanim_firma_id_firmalar_id_fk",
+          "tableFrom": "ai_kullanim",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.bayiler": {
+      "name": "bayiler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iskonto_x100": {
+          "name": "iskonto_x100",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "min_siparis_kurus": {
+          "name": "min_siparis_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "stok_gizle": {
+          "name": "stok_gizle",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "anahtar_surum": {
+          "name": "anahtar_surum",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "anahtar_ozeti": {
+          "name": "anahtar_ozeti",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "son_giris": {
+          "name": "son_giris",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "bayiler_cari_uq": {
+          "name": "bayiler_cari_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cari_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bayiler_anahtar_uq": {
+          "name": "bayiler_anahtar_uq",
+          "columns": [
+            {
+              "expression": "anahtar_ozeti",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bayiler_firma_id_firmalar_id_fk": {
+          "name": "bayiler_firma_id_firmalar_id_fk",
+          "tableFrom": "bayiler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bayiler_cari_id_cariler_id_fk": {
+          "name": "bayiler_cari_id_cariler_id_fk",
+          "tableFrom": "bayiler",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bayiler_kullanici_id_kullanicilar_id_fk": {
+          "name": "bayiler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "bayiler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.e_belgeler": {
+      "name": "e_belgeler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "belge_id": {
+          "name": "belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tur": {
+          "name": "tur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saglayici": {
+          "name": "saglayici",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'nilvera'"
+        },
+        "uuid": {
+          "name": "uuid",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "belge_no": {
+          "name": "belge_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hata": {
+          "name": "hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alici_etiketi": {
+          "name": "alici_etiketi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "e_belgeler_belge_uq": {
+          "name": "e_belgeler_belge_uq",
+          "columns": [
+            {
+              "expression": "belge_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "e_belgeler_firma_idx": {
+          "name": "e_belgeler_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "e_belgeler_firma_id_firmalar_id_fk": {
+          "name": "e_belgeler_firma_id_firmalar_id_fk",
+          "tableFrom": "e_belgeler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "e_belgeler_belge_id_belgeler_id_fk": {
+          "name": "e_belgeler_belge_id_belgeler_id_fk",
+          "tableFrom": "e_belgeler",
+          "tableTo": "belgeler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "belge_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "e_belgeler_kullanici_id_kullanicilar_id_fk": {
+          "name": "e_belgeler_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "e_belgeler",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.entegrasyon_hesaplari": {
+      "name": "entegrasyon_hesaplari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tur": {
+          "name": "tur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kimlik_sifreli": {
+          "name": "kimlik_sifreli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ayarlar": {
+          "name": "ayarlar",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "son_hata": {
+          "name": "son_hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_hata_at": {
+          "name": "son_hata_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "entegrasyon_hesap_tur_uq": {
+          "name": "entegrasyon_hesap_tur_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "entegrasyon_hesaplari_firma_id_firmalar_id_fk": {
+          "name": "entegrasyon_hesaplari_firma_id_firmalar_id_fk",
+          "tableFrom": "entegrasyon_hesaplari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "entegrasyon_hesaplari_kullanici_id_kullanicilar_id_fk": {
+          "name": "entegrasyon_hesaplari_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "entegrasyon_hesaplari",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eticaret_magazalari": {
+      "name": "eticaret_magazalari",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'woocommerce'"
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_url": {
+          "name": "site_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anahtar_sifreli": {
+          "name": "anahtar_sifreli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gizli_sifreli": {
+          "name": "gizli_sifreli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kimlik_sifreli": {
+          "name": "kimlik_sifreli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ayarlar": {
+          "name": "ayarlar",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "webhook_gizli_sifreli": {
+          "name": "webhook_gizli_sifreli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depo_id": {
+          "name": "depo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stok_gonder": {
+          "name": "stok_gonder",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "fiyat_gonder": {
+          "name": "fiyat_gonder",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "siparis_al": {
+          "name": "siparis_al",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "siparis_belge_turu": {
+          "name": "siparis_belge_turu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'siparis'"
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "son_siparis_senkron": {
+          "name": "son_siparis_senkron",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_stok_senkron": {
+          "name": "son_stok_senkron",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_urun_aktarim": {
+          "name": "son_urun_aktarim",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_hata": {
+          "name": "son_hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_hata_at": {
+          "name": "son_hata_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "eticaret_magazalari_firma_idx": {
+          "name": "eticaret_magazalari_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eticaret_magaza_platform_uq": {
+          "name": "eticaret_magaza_platform_uq",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "deleted_at is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eticaret_magazalari_firma_id_firmalar_id_fk": {
+          "name": "eticaret_magazalari_firma_id_firmalar_id_fk",
+          "tableFrom": "eticaret_magazalari",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "eticaret_magazalari_depo_id_depolar_id_fk": {
+          "name": "eticaret_magazalari_depo_id_depolar_id_fk",
+          "tableFrom": "eticaret_magazalari",
+          "tableTo": "depolar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "depo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "eticaret_magazalari_kullanici_id_kullanicilar_id_fk": {
+          "name": "eticaret_magazalari_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "eticaret_magazalari",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eticaret_siparisleri": {
+      "name": "eticaret_siparisleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "magaza_id": {
+          "name": "magaza_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uzak_id": {
+          "name": "uzak_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uzak_no": {
+          "name": "uzak_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uzak_durum": {
+          "name": "uzak_durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "musteri": {
+          "name": "musteri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "toplam_kurus": {
+          "name": "toplam_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "tarih": {
+          "name": "tarih",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "belge_id": {
+          "name": "belge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aktarildi'"
+        },
+        "not": {
+          "name": "not",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komisyon_kurus": {
+          "name": "komisyon_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "kargo_kurus": {
+          "name": "kargo_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "hizmet_kurus": {
+          "name": "hizmet_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "hakedis_kurus": {
+          "name": "hakedis_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hakedis_tarihi": {
+          "name": "hakedis_tarihi",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kesinti_kaynagi": {
+          "name": "kesinti_kaynagi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'tahmini'"
+        },
+        "hazirlik": {
+          "name": "hazirlik",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bekliyor'"
+        },
+        "paketlenme_at": {
+          "name": "paketlenme_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kargo_firmasi": {
+          "name": "kargo_firmasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "takip_no": {
+          "name": "takip_no",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "eticaret_siparis_uzak_uq": {
+          "name": "eticaret_siparis_uzak_uq",
+          "columns": [
+            {
+              "expression": "magaza_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "uzak_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eticaret_siparis_hazirlik_idx": {
+          "name": "eticaret_siparis_hazirlik_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "hazirlik",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eticaret_siparis_firma_idx": {
+          "name": "eticaret_siparis_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eticaret_siparisleri_firma_id_firmalar_id_fk": {
+          "name": "eticaret_siparisleri_firma_id_firmalar_id_fk",
+          "tableFrom": "eticaret_siparisleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "eticaret_siparisleri_magaza_id_eticaret_magazalari_id_fk": {
+          "name": "eticaret_siparisleri_magaza_id_eticaret_magazalari_id_fk",
+          "tableFrom": "eticaret_siparisleri",
+          "tableTo": "eticaret_magazalari",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "magaza_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "eticaret_siparisleri_belge_id_belgeler_id_fk": {
+          "name": "eticaret_siparisleri_belge_id_belgeler_id_fk",
+          "tableFrom": "eticaret_siparisleri",
+          "tableTo": "belgeler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "belge_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "eticaret_siparisleri_cari_id_cariler_id_fk": {
+          "name": "eticaret_siparisleri_cari_id_cariler_id_fk",
+          "tableFrom": "eticaret_siparisleri",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.eticaret_urun_eslesmeleri": {
+      "name": "eticaret_urun_eslesmeleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "magaza_id": {
+          "name": "magaza_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "urun_id": {
+          "name": "urun_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uzak_urun_id": {
+          "name": "uzak_urun_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uzak_varyasyon_id": {
+          "name": "uzak_varyasyon_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "uzak_sku": {
+          "name": "uzak_sku",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uzak_ek": {
+          "name": "uzak_ek",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_gonderilen_stok": {
+          "name": "son_gonderilen_stok",
+          "type": "numeric(18, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_gonderilen_fiyat_kurus": {
+          "name": "son_gonderilen_fiyat_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_senkron": {
+          "name": "son_senkron",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "eticaret_eslesme_uzak_uq": {
+          "name": "eticaret_eslesme_uzak_uq",
+          "columns": [
+            {
+              "expression": "magaza_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "uzak_urun_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "uzak_varyasyon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eticaret_eslesme_urun_uq": {
+          "name": "eticaret_eslesme_urun_uq",
+          "columns": [
+            {
+              "expression": "magaza_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urun_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eticaret_urun_eslesmeleri_firma_id_firmalar_id_fk": {
+          "name": "eticaret_urun_eslesmeleri_firma_id_firmalar_id_fk",
+          "tableFrom": "eticaret_urun_eslesmeleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "eticaret_urun_eslesmeleri_magaza_id_eticaret_magazalari_id_fk": {
+          "name": "eticaret_urun_eslesmeleri_magaza_id_eticaret_magazalari_id_fk",
+          "tableFrom": "eticaret_urun_eslesmeleri",
+          "tableTo": "eticaret_magazalari",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "magaza_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "eticaret_urun_eslesmeleri_urun_id_urunler_id_fk": {
+          "name": "eticaret_urun_eslesmeleri_urun_id_urunler_id_fk",
+          "tableFrom": "eticaret_urun_eslesmeleri",
+          "tableTo": "urunler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "urun_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.izlenen_siteler": {
+      "name": "izlenen_siteler",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ad": {
+          "name": "ad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aranan_metin": {
+          "name": "aranan_metin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "son_durum": {
+          "name": "son_durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bilinmiyor'"
+        },
+        "son_kod": {
+          "name": "son_kod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_sure_ms": {
+          "name": "son_sure_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_hata": {
+          "name": "son_hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_kontrol": {
+          "name": "son_kontrol",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum_degisim": {
+          "name": "durum_degisim",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ssl_bitis": {
+          "name": "ssl_bitis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ssl_uyari_gonderildi": {
+          "name": "ssl_uyari_gonderildi",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "izlenen_siteler_firma_idx": {
+          "name": "izlenen_siteler_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "izlenen_siteler_firma_id_firmalar_id_fk": {
+          "name": "izlenen_siteler_firma_id_firmalar_id_fk",
+          "tableFrom": "izlenen_siteler",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.mesajlar": {
+      "name": "mesajlar",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kanal": {
+          "name": "kanal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alici": {
+          "name": "alici",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metin": {
+          "name": "metin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kaynak": {
+          "name": "kaynak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manuel'"
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'beklemede'"
+        },
+        "deneme_sayisi": {
+          "name": "deneme_sayisi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "hata": {
+          "name": "hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saglayici_id": {
+          "name": "saglayici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sonraki_deneme": {
+          "name": "sonraki_deneme",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "gonderildi_at": {
+          "name": "gonderildi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "mesajlar_firma_idx": {
+          "name": "mesajlar_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mesajlar_bekleyen_idx": {
+          "name": "mesajlar_bekleyen_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sonraki_deneme",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"erp\".\"mesajlar\".\"durum\" = 'beklemede'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "mesajlar_cari_idx": {
+          "name": "mesajlar_cari_idx",
+          "columns": [
+            {
+              "expression": "cari_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kaynak",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "mesajlar_firma_id_firmalar_id_fk": {
+          "name": "mesajlar_firma_id_firmalar_id_fk",
+          "tableFrom": "mesajlar",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "mesajlar_cari_id_cariler_id_fk": {
+          "name": "mesajlar_cari_id_cariler_id_fk",
+          "tableFrom": "mesajlar",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mesajlar_kullanici_id_kullanicilar_id_fk": {
+          "name": "mesajlar_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "mesajlar",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.odeme_linkleri": {
+      "name": "odeme_linkleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cari_id": {
+          "name": "cari_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tutar_kurus": {
+          "name": "tutar_kurus",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aciklama": {
+          "name": "aciklama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anahtar_ozeti": {
+          "name": "anahtar_ozeti",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bekliyor'"
+        },
+        "saglayici_token": {
+          "name": "saglayici_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "odeme_id": {
+          "name": "odeme_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tahsilat_id": {
+          "name": "tahsilat_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "son_gecerlilik": {
+          "name": "son_gecerlilik",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "odendi_at": {
+          "name": "odendi_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kullanici_id": {
+          "name": "kullanici_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "odeme_linkleri_anahtar_uq": {
+          "name": "odeme_linkleri_anahtar_uq",
+          "columns": [
+            {
+              "expression": "anahtar_ozeti",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "odeme_linkleri_firma_idx": {
+          "name": "odeme_linkleri_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "odeme_linkleri_firma_id_firmalar_id_fk": {
+          "name": "odeme_linkleri_firma_id_firmalar_id_fk",
+          "tableFrom": "odeme_linkleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "odeme_linkleri_cari_id_cariler_id_fk": {
+          "name": "odeme_linkleri_cari_id_cariler_id_fk",
+          "tableFrom": "odeme_linkleri",
+          "tableTo": "cariler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "cari_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "odeme_linkleri_kullanici_id_kullanicilar_id_fk": {
+          "name": "odeme_linkleri_kullanici_id_kullanicilar_id_fk",
+          "tableFrom": "odeme_linkleri",
+          "tableTo": "kullanicilar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "kullanici_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "erp.site_kontrolleri": {
+      "name": "site_kontrolleri",
+      "schema": "erp",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zaman": {
+          "name": "zaman",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "basarili": {
+          "name": "basarili",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kod": {
+          "name": "kod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sure_ms": {
+          "name": "sure_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hata": {
+          "name": "hata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "site_kontrolleri_site_zaman_idx": {
+          "name": "site_kontrolleri_site_zaman_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "site_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "zaman",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "site_kontrolleri_firma_id_firmalar_id_fk": {
+          "name": "site_kontrolleri_firma_id_firmalar_id_fk",
+          "tableFrom": "site_kontrolleri",
+          "tableTo": "firmalar",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "site_kontrolleri_site_id_izlenen_siteler_id_fk": {
+          "name": "site_kontrolleri_site_id_izlenen_siteler_id_fk",
+          "tableFrom": "site_kontrolleri",
+          "tableTo": "izlenen_siteler",
+          "schemaTo": "erp",
+          "columnsFrom": [
+            "site_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "erp.abonelik_durumu": {
+      "name": "abonelik_durumu",
+      "schema": "erp",
+      "values": [
+        "deneme",
+        "aktif",
+        "gecikmede",
+        "salt_okunur",
+        "iptal"
+      ]
+    },
+    "erp.firma_durumu": {
+      "name": "firma_durumu",
+      "schema": "erp",
+      "values": [
+        "aktif",
+        "salt_okunur",
+        "askida",
+        "kapatildi"
+      ]
+    },
+    "erp.odeme_periyodu": {
+      "name": "odeme_periyodu",
+      "schema": "erp",
+      "values": [
+        "aylik",
+        "yillik"
+      ]
+    },
+    "erp.stok_hareket_tipi": {
+      "name": "stok_hareket_tipi",
+      "schema": "erp",
+      "values": [
+        "giris",
+        "cikis",
+        "sayim",
+        "fire",
+        "transfer_giris",
+        "transfer_cikis",
+        "satis",
+        "alis",
+        "satis_iade",
+        "alis_iade"
+      ]
+    },
+    "erp.cari_hareket_tipi": {
+      "name": "cari_hareket_tipi",
+      "schema": "erp",
+      "values": [
+        "devir",
+        "satis_faturasi",
+        "alis_faturasi",
+        "satis_iade",
+        "alis_iade",
+        "tahsilat",
+        "odeme",
+        "duzeltme"
+      ]
+    },
+    "erp.cari_tipi": {
+      "name": "cari_tipi",
+      "schema": "erp",
+      "values": [
+        "musteri",
+        "tedarikci",
+        "her_ikisi"
+      ]
+    },
+    "erp.odeme_yontemi": {
+      "name": "odeme_yontemi",
+      "schema": "erp",
+      "values": [
+        "nakit",
+        "havale",
+        "kredi_karti",
+        "cek"
+      ]
+    },
+    "erp.belge_durumu": {
+      "name": "belge_durumu",
+      "schema": "erp",
+      "values": [
+        "taslak",
+        "onaylandi",
+        "donusturuldu",
+        "iptal"
+      ]
+    },
+    "erp.belge_turu": {
+      "name": "belge_turu",
+      "schema": "erp",
+      "values": [
+        "teklif",
+        "siparis",
+        "irsaliye",
+        "fatura"
+      ]
+    },
+    "erp.belge_yonu": {
+      "name": "belge_yonu",
+      "schema": "erp",
+      "values": [
+        "satis",
+        "alis"
+      ]
+    },
+    "erp.kasa_hesap_tipi": {
+      "name": "kasa_hesap_tipi",
+      "schema": "erp",
+      "values": [
+        "kasa",
+        "banka",
+        "pos"
+      ]
+    }
+  },
+  "schemas": {
+    "erp": "erp"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
