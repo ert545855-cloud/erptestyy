@@ -88,7 +88,7 @@ export function PanelMenu({
   // Sayfa yolu: subdomain modunda /f/slug/... olarak gelir; tabanı ve /f/slug önekini at
   const goreli = yol.replace(/^\/f\/[^/]+/, "") || "/";
 
-  // Birden çok öğe eşleşirse (/eklentiler ve /eklentiler/woocommerce) en uzun yol aktif sayılır
+  // Birden çok öğe eşleşirse (/eklentiler ve /eklentiler/kanal/trendyol) en uzun yol aktif sayılır
   const eslesir = (y: string) => (y === "/" ? goreli === "/" : goreli === y || goreli.startsWith(`${y}/`) || goreli.startsWith(`${y}?`));
   const aktifYol = ogeler.map((o) => o.yol).filter(eslesir).sort((a, b) => b.length - a.length)[0];
   const menu = (

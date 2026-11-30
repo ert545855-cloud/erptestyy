@@ -6,7 +6,7 @@ import { tahsilatHatirlatmaEklentisi } from "./tahsilat-hatirlatma";
 import { gunlukOzetEklentisi } from "./gunluk-ozet";
 import { webhookEklentisi } from "./webhook";
 import { siteIzlemeEklentisi } from "./site-izleme";
-import { wooCommerceEklentisi } from "./woocommerce";
+import { kanalEklentileri } from "./satis-kanali";
 
 /** Kurulu tüm eklentiler. Yeni eklenti eklemek için buraya ekleyin. */
 export const EKLENTILER: EklentiTanimi[] = [
@@ -17,7 +17,7 @@ export const EKLENTILER: EklentiTanimi[] = [
   gunlukOzetEklentisi,
   webhookEklentisi,
   siteIzlemeEklentisi,
-  wooCommerceEklentisi,
+  ...kanalEklentileri,
 ];
 
 export const eklentiHaritasi = new Map(EKLENTILER.map((e) => [e.kod, e]));

@@ -4,43 +4,71 @@ import { useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { GonderDugmesi, IslemFormu } from "@/components/istemci";
 import { Alan, Dugme, Girdi, Secim } from "@/components/ui";
-import { magazaIslemEylemi, magazaKaydetEylemi } from "./eylemler";
+import { kanalIslemEylemi, kanalKaydetEylemi } from "./eylemler";
+
+export type KimlikAlaniUi = { ad: string; etiket: string; tip: "metin" | "gizli"; ipucu?: string; acik?: boolean; istegeBagli?: boolean };
 
 type Mevcut = {
   ad: string;
-  siteUrl: string;
   depoId: string | null;
   stokGonder: boolean;
   fiyatGonder: boolean;
   siparisAl: boolean;
   siparisBelgeTuru: string;
+  /** Yalnız açık (gizli olmayan) kimlik alanlarının kayıtlı değerleri */
+  kimlik: Record<string, string>;
 } | null;
 
-export function MagazaFormu({ mevcut, depolar }: { mevcut: Mevcut; depolar: { id: string; ad: string }[] }) {
+export function MagazaFormu({
+  platform,
+  kanalAdi,
+  alanlar,
+  yardim,
+  fiyatGonderir,
+  mevcut,
+  depolar,
+}: {
+  platform: string;
+  kanalAdi: string;
+  alanlar: KimlikAlaniUi[];
+  yardim: string[];
+  fiyatGonderir: boolean;
+  mevcut: Mevcut;
+  depolar: { id: string; ad: string }[];
+}) {
   return (
-    <IslemFormu eylem={magazaKaydetEylemi} className="space-y-4">
+    <IslemFormu eylem={kanalKaydetEylemi} className="space-y-4">
       {({ hatalar }) => (
         <>
+          <input type="hidden" name="platform" value={platform} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Mağaza adı" hata={hatalar.ad?.[0]}>
-              <Girdi name="ad" required defaultValue={mevcut?.ad ?? ""} placeholder="Web mağazası" />
+            <Alan etiket="Görünen ad" hata={hatalar.ad?.[0]}>
+              <Girdi name="ad" required defaultValue={mevcut?.ad ?? `${kanalAdi} mağazam`} />
             </Alan>
-            <Alan etiket="Mağaza adresi" hata={hatalar.siteUrl?.[0]}>
-              <Girdi name="siteUrl" required defaultValue={mevcut?.siteUrl ?? ""} placeholder="https://magazam.com" inputMode="url" />
-            </Alan>
-            <Alan etiket="Tüketici anahtarı (Consumer key)" hata={hatalar.anahtar?.[0]}>
-              <Girdi name="anahtar" autoComplete="off" placeholder={mevcut ? "Değiştirmek için girin" : "ck_…"} required={!mevcut} />
-            </Alan>
-            <Alan etiket="Tüketici gizli anahtarı (Consumer secret)" hata={hatalar.gizli?.[0]}>
-              <Girdi name="gizli" type="password" autoComplete="off" placeholder={mevcut ? "Değiştirmek için girin" : "cs_…"} required={!mevcut} />
-            </Alan>
+            {alanlar.map((a) => {
+              const kayitli = !!mevcut && !a.acik;
+              return (
+                <Alan key={a.ad} etiket={a.etiket} hata={hatalar[a.ad]?.[0]}>
+                  <Girdi
+                    name={a.ad}
+                    type={a.tip === "gizli" ? "password" : "text"}
+                    autoComplete="off"
+                    spellCheck={false}
+                    defaultValue={a.acik ? (mevcut?.kimlik[a.ad] ?? "") : ""}
+                    placeholder={kayitli ? "Kayıtlı · değiştirmek için girin" : a.ipucu}
+                    required={!a.istegeBagli && !kayitli}
+                  />
+                </Alan>
+              );
+            })}
           </div>
           <details className="rounded-xl border p-3 text-sm" open={!mevcut}>
-            <summary className="cursor-pointer font-medium">Anahtar nasıl alınır?</summary>
+            <summary className="cursor-pointer font-medium">Bilgiler nereden alınır?</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-              <li>WordPress yönetim panelinde WooCommerce → Ayarlar → Gelişmiş → REST API'ye girin.</li>
-              <li>"Anahtar ekle"ye basın; açıklama "ERP", yetki <b>Okuma/Yazma</b> seçin.</li>
-              <li>Oluşan ck_… ve cs_… anahtarlarını buraya yapıştırın. Anahtarlar şifrelenerek saklanır.</li>
+              {yardim.map((y) => (
+                <li key={y}>{y}</li>
+              ))}
+              <li>Anahtarlar şifrelenerek saklanır; kaydetmeden önce bağlantı denenir.</li>
             </ol>
           </details>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -65,21 +93,23 @@ export function MagazaFormu({ mevcut, depolar }: { mevcut: Mevcut; depolar: { id
             <label className="flex items-start gap-2">
               <input type="checkbox" name="siparisAl" defaultChecked={mevcut?.siparisAl ?? true} className="mt-1" />
               <span>
-                <b>Siparişleri al</b> — mağaza siparişleri müşterisiyle (cari) birlikte ERP'ye gelir
+                <b>Siparişleri al</b> — {kanalAdi} siparişleri müşterisiyle (cari) birlikte ERP'ye gelir
               </span>
             </label>
             <label className="flex items-start gap-2">
               <input type="checkbox" name="stokGonder" defaultChecked={mevcut?.stokGonder ?? true} className="mt-1" />
               <span>
-                <b>Stoğu gönder</b> — ERP'deki stok değiştikçe mağazadaki stok güncellenir (ERP esastır)
+                <b>Stoğu gönder</b> — ERP'deki stok değiştikçe {kanalAdi}'daki stok güncellenir (ERP esastır)
               </span>
             </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="fiyatGonder" defaultChecked={mevcut?.fiyatGonder ?? false} className="mt-1" />
-              <span>
-                <b>Fiyatı gönder</b> — ERP'deki KDV dahil satış fiyatı mağazanın normal fiyatı olur
-              </span>
-            </label>
+            {fiyatGonderir && (
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="fiyatGonder" defaultChecked={mevcut?.fiyatGonder ?? false} className="mt-1" />
+                <span>
+                  <b>Fiyatı gönder</b> — ERP'deki KDV dahil satış fiyatı {kanalAdi}'daki satış fiyatı olur
+                </span>
+              </label>
+            )}
           </fieldset>
           <GonderDugmesi bekleme="Bağlantı deneniyor…">{mevcut ? "Kaydet" : "Bağlan"}</GonderDugmesi>
         </>
@@ -89,14 +119,15 @@ export function MagazaFormu({ mevcut, depolar }: { mevcut: Mevcut; depolar: { id
 }
 
 /** Mağaza işlem düğmeleri: basılan düğme gizli alana yazılır */
-export function MagazaIslemleri({ aktif }: { aktif: boolean }) {
+export function MagazaIslemleri({ platform, aktif }: { platform: string; aktif: boolean }) {
   const islem = useRef<HTMLInputElement>(null);
   const sec = (d: string) => () => islem.current && (islem.current.value = d);
   return (
     <div className="space-y-4">
-      <IslemFormu eylem={magazaIslemEylemi} className="flex flex-wrap gap-2">
+      <IslemFormu eylem={kanalIslemEylemi} className="flex flex-wrap gap-2">
         {() => (
           <>
+            <input type="hidden" name="platform" value={platform} />
             <input ref={islem} type="hidden" name="islem" defaultValue="test" />
             <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Deneniyor…" onClick={sec("test")}>
               Bağlantıyı dene
@@ -117,18 +148,19 @@ export function MagazaIslemleri({ aktif }: { aktif: boolean }) {
   );
 }
 
-export function UrunAktarFormu() {
+export function UrunAktarFormu({ platform }: { platform: string }) {
   return (
-    <IslemFormu eylem={magazaIslemEylemi} className="space-y-2">
+    <IslemFormu eylem={kanalIslemEylemi} className="space-y-2">
       {() => (
         <>
+          <input type="hidden" name="platform" value={platform} />
           <input type="hidden" name="islem" value="urun_aktar" />
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="acilisStogu" className="mt-1" />
-            <span>Yeni açılan ürünlere mağazadaki stok miktarını açılış stoğu olarak gir</span>
+            <span>Yeni açılan ürünlere kanaldaki stok miktarını açılış stoğu olarak gir</span>
           </label>
           <GonderDugmesi boyut="kucuk" bekleme="Ürünler aktarılıyor… (büyük mağazalarda birkaç dakika sürebilir)">
-            Ürünleri mağazadan aktar
+            Ürünleri aktar ve eşleştir
           </GonderDugmesi>
         </>
       )}
@@ -136,11 +168,12 @@ export function UrunAktarFormu() {
   );
 }
 
-export function GecmisAlFormu() {
+export function GecmisAlFormu({ platform }: { platform: string }) {
   return (
-    <IslemFormu eylem={magazaIslemEylemi} className="flex flex-wrap items-end gap-2">
+    <IslemFormu eylem={kanalIslemEylemi} className="flex flex-wrap items-end gap-2">
       {() => (
         <>
+          <input type="hidden" name="platform" value={platform} />
           <input type="hidden" name="islem" value="gecmis_al" />
           <Alan etiket="Geçmiş siparişler (gün)">
             <Girdi name="gun" inputMode="numeric" defaultValue="30" className="w-24" />
@@ -154,11 +187,12 @@ export function GecmisAlFormu() {
   );
 }
 
-export function YenidenDene({ id }: { id: string }) {
+export function YenidenDene({ platform, id }: { platform: string; id: string }) {
   return (
-    <IslemFormu eylem={magazaIslemEylemi}>
+    <IslemFormu eylem={kanalIslemEylemi}>
       {() => (
         <>
+          <input type="hidden" name="platform" value={platform} />
           <input type="hidden" name="islem" value="yeniden_dene" />
           <input type="hidden" name="siparisId" value={id} />
           <GonderDugmesi boyut="kucuk" tur="hayalet" bekleme="…">

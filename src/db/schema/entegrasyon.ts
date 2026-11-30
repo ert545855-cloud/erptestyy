@@ -1,4 +1,5 @@
-import { boolean, index, integer, numeric, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, integer, jsonb, numeric, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { erp, id, softDelete, zamanDamgalari } from "./_ortak";
 import { firmalar, kullanicilar } from "./platform";
 import { depolar, urunler } from "./stok";
@@ -69,9 +70,13 @@ export const eticaretMagazalari = erp.table(
     platform: text("platform").notNull().default("woocommerce"),
     ad: text("ad").notNull(),
     siteUrl: text("site_url").notNull(),
-    /** AES-256-GCM ile şifreli (src/lib/sifreleme.ts) */
-    anahtarSifreli: text("anahtar_sifreli").notNull(),
-    gizliSifreli: text("gizli_sifreli").notNull(),
+    /** Eski WooCommerce kayıtları için (yeni kayıtlar kimlikSifreli kullanır). AES-256-GCM ile şifreli. */
+    anahtarSifreli: text("anahtar_sifreli"),
+    gizliSifreli: text("gizli_sifreli"),
+    /** Kanalın tüm kimlik bilgileri (satıcı no, anahtar, gizli…) şifreli JSON olarak */
+    kimlikSifreli: text("kimlik_sifreli"),
+    /** Kanala özel ayarlar (ör. Shopify stok konumu) */
+    ayarlar: jsonb("ayarlar").$type<Record<string, unknown>>().notNull().default({}),
     webhookGizliSifreli: text("webhook_gizli_sifreli").notNull(),
     depoId: uuid("depo_id").references(() => depolar.id),
     /** ERP → mağaza stok miktarı gönderimi */
@@ -93,7 +98,11 @@ export const eticaretMagazalari = erp.table(
     ...zamanDamgalari,
     ...softDelete,
   },
-  (t) => [index("eticaret_magazalari_firma_idx").on(t.firmaId)],
+  (t) => [
+    index("eticaret_magazalari_firma_idx").on(t.firmaId),
+    // Firma başına her kanaldan bir mağaza
+    uniqueIndex("eticaret_magaza_platform_uq").on(t.firmaId, t.platform).where(sql`deleted_at is null`),
+  ],
 );
 
 export const eticaretUrunEslesmeleri = erp.table(
@@ -114,6 +123,8 @@ export const eticaretUrunEslesmeleri = erp.table(
     /** Varyasyonsuz üründe boş metin (benzersizlik kuralı NULL'larla çalışmadığı için) */
     uzakVaryasyonId: text("uzak_varyasyon_id").notNull().default(""),
     uzakSku: text("uzak_sku"),
+    /** Kanala özel ek kimlik (ör. Shopify stok kalemi kimliği, Trendyol barkodu) */
+    uzakEk: text("uzak_ek"),
     sonGonderilenStok: numeric("son_gonderilen_stok", { precision: 18, scale: 3 }),
     sonGonderilenFiyatKurus: integer("son_gonderilen_fiyat_kurus"),
     sonSenkron: timestamp("son_senkron", { withTimezone: true }),

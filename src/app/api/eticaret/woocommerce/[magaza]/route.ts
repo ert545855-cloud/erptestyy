@@ -4,8 +4,9 @@ import { and, eq, isNull } from "drizzle-orm";
 import { kiraciIslemi, sistemIslemi } from "@/db";
 import { eticaretMagazalari, firmaEklentileri, firmalar } from "@/db/schema";
 import { coz } from "@/lib/sifreleme";
-import { siparisIsle, stokGonder, type Vt } from "@/modules/woocommerce/servis";
-import type { WooSiparis } from "@/modules/woocommerce/istemci";
+import { siparisIsle, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
+import { wooCommerceKanali, wooSiparisi } from "@/modules/eticaret/kanallar/woocommerce";
+import type { WooSiparis } from "@/modules/eticaret/kanallar/woo-istemci";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mag
       .from(eticaretMagazalari)
       .innerJoin(firmalar, eq(firmalar.id, eticaretMagazalari.firmaId))
       .innerJoin(firmaEklentileri, and(eq(firmaEklentileri.firmaId, firmalar.id), eq(firmaEklentileri.eklentiKod, "woocommerce"), eq(firmaEklentileri.aktif, true)))
-      .where(and(eq(eticaretMagazalari.id, magaza), isNull(eticaretMagazalari.deletedAt), eq(eticaretMagazalari.aktif, true), eq(firmalar.durum, "aktif"))),
+      .where(and(eq(eticaretMagazalari.id, magaza), eq(eticaretMagazalari.platform, "woocommerce"), isNull(eticaretMagazalari.deletedAt), eq(eticaretMagazalari.aktif, true), eq(firmalar.durum, "aktif"))),
   );
   if (!m) return NextResponse.json({ hata: "Bulunamadı" }, { status: 404 });
   const mg = m.magaza;
@@ -51,9 +52,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ mag
 
   const vt: Vt = (fn) => kiraciIslemi({ firmaId: mg.firmaId, kullaniciId: null }, fn);
   try {
-    const belgeId = await vt((tx) => siparisIsle(tx, mg, s));
+    const belgeId = await vt((tx) => siparisIsle(tx, mg, wooSiparisi(s)));
     // Fatura olarak işlendiyse stok düştü: mağazadaki stok da güncellensin
-    if (belgeId && mg.stokGonder) await stokGonder(vt, mg).catch(() => undefined);
+    if (belgeId && mg.stokGonder) await stokGonder(vt, mg, wooCommerceKanali).catch(() => undefined);
     return NextResponse.json({ ok: true, belgeId });
   } catch (e) {
     // 200 dönülür ki Woo tekrar tekrar göndermesin; sipariş 5 dakikalık senkronda yeniden denenir
