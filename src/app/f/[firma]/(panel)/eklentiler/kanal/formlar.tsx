@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { GonderDugmesi, IslemFormu } from "@/components/istemci";
 import { Alan, Dugme, Girdi, Secim } from "@/components/ui";
-import { kanalIslemEylemi, kanalKaydetEylemi } from "./eylemler";
+import { kanalIslemEylemi, kanalKaydetEylemi, kanalKesintiEylemi } from "./eylemler";
 
 export type KimlikAlaniUi = { ad: string; etiket: string; tip: "metin" | "gizli"; ipucu?: string; acik?: boolean; istegeBagli?: boolean };
 
@@ -119,7 +119,7 @@ export function MagazaFormu({
 }
 
 /** Mağaza işlem düğmeleri: basılan düğme gizli alana yazılır */
-export function MagazaIslemleri({ platform, aktif }: { platform: string; aktif: boolean }) {
+export function MagazaIslemleri({ platform, aktif, hakedis = false }: { platform: string; aktif: boolean; hakedis?: boolean }) {
   const islem = useRef<HTMLInputElement>(null);
   const sec = (d: string) => () => islem.current && (islem.current.value = d);
   return (
@@ -138,6 +138,11 @@ export function MagazaIslemleri({ platform, aktif }: { platform: string; aktif: 
             <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Gönderiliyor…" onClick={sec("stok_gonder")}>
               Stok/fiyatı şimdi gönder
             </GonderDugmesi>
+            {hakedis && (
+              <GonderDugmesi boyut="kucuk" tur="cerceve" bekleme="Alınıyor…" onClick={sec("hakedis_al")}>
+                Hakedişleri al
+              </GonderDugmesi>
+            )}
             <GonderDugmesi boyut="kucuk" tur="hayalet" bekleme="…" onClick={sec(aktif ? "kapat" : "ac")}>
               {aktif ? "Senkronu durdur" : "Senkronu başlat"}
             </GonderDugmesi>
@@ -226,5 +231,47 @@ export function Kopyala({ metin, etiket }: { metin: string; etiket: string }) {
         </Dugme>
       </div>
     </div>
+  );
+}
+
+/** Komisyon, kargo, hizmet bedeli ve hakediş günü varsayımları */
+export function KesintiFormu({
+  platform,
+  deger,
+  hakedisVar,
+}: {
+  platform: string;
+  deger: { komisyonYuzde: number; kargoKurus: number; hizmetKurus: number; hakedisGun: number };
+  hakedisVar: boolean;
+}) {
+  const sayi = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+  return (
+    <IslemFormu eylem={kanalKesintiEylemi} className="space-y-3">
+      {({ hatalar }) => (
+        <>
+          <input type="hidden" name="platform" value={platform} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Alan etiket="Ortalama komisyon (%)" hata={hatalar.komisyonYuzde?.[0]}>
+              <Girdi name="komisyonYuzde" inputMode="decimal" defaultValue={sayi(deger.komisyonYuzde)} />
+            </Alan>
+            <Alan etiket="Sipariş başı kargo (₺, KDV dahil)" hata={hatalar.kargo?.[0]}>
+              <Girdi name="kargo" inputMode="decimal" defaultValue={sayi(deger.kargoKurus / 100)} />
+            </Alan>
+            <Alan etiket="Sipariş başı hizmet bedeli (₺)" hata={hatalar.hizmet?.[0]}>
+              <Girdi name="hizmet" inputMode="decimal" defaultValue={sayi(deger.hizmetKurus / 100)} />
+            </Alan>
+            <Alan etiket="Ödeme kaç gün sonra (hakediş)" hata={hatalar.hakedisGun?.[0]}>
+              <Girdi name="hakedisGun" inputMode="numeric" defaultValue={String(deger.hakedisGun)} />
+            </Alan>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {hakedisVar
+              ? "Gerçek komisyon ve ödeme tarihi kanalın cari hesap ekstresinden 6 saatte bir alınır; bu değerler yalnız henüz kaydı gelmemiş siparişler için kullanılır."
+              : "Bu kanal hakediş kaydı vermediği için net kâr ve nakit akışı bu değerlerden hesaplanır."}
+          </p>
+          <GonderDugmesi>Kaydet</GonderDugmesi>
+        </>
+      )}
+    </IslemFormu>
   );
 }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, numeric, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, numeric, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { erp, id, softDelete, zamanDamgalari } from "./_ortak";
 import { firmalar, kullanicilar } from "./platform";
 import { depolar, urunler } from "./stok";
@@ -157,10 +157,23 @@ export const eticaretSiparisleri = erp.table(
     /** aktarildi | eslesmeyen_urun | hata */
     durum: text("durum").notNull().default("aktarildi"),
     not: text("not"),
+    /** Kanal kesintileri (KDV dahil, kuruş). kesintiKaynagi: tahmini (mağaza ayarlarından) | gercek (kanalın hakediş kaydından) */
+    komisyonKurus: integer("komisyon_kurus").notNull().default(0),
+    kargoKurus: integer("kargo_kurus").notNull().default(0),
+    hizmetKurus: integer("hizmet_kurus").notNull().default(0),
+    hakedisKurus: integer("hakedis_kurus"),
+    hakedisTarihi: date("hakedis_tarihi", { mode: "string" }),
+    kesintiKaynagi: text("kesinti_kaynagi").notNull().default("tahmini"),
+    /** Sipariş hazırlama: bekliyor | toplandi | paketlendi | kargolandi */
+    hazirlik: text("hazirlik").notNull().default("bekliyor"),
+    paketlenmeAt: timestamp("paketlenme_at", { withTimezone: true }),
+    kargoFirmasi: text("kargo_firmasi"),
+    takipNo: text("takip_no"),
     ...zamanDamgalari,
   },
   (t) => [
     uniqueIndex("eticaret_siparis_uzak_uq").on(t.magazaId, t.uzakId),
+    index("eticaret_siparis_hazirlik_idx").on(t.firmaId, t.hazirlik),
     index("eticaret_siparis_firma_idx").on(t.firmaId, t.createdAt),
   ],
 );

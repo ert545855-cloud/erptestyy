@@ -85,6 +85,19 @@ function sahteTrendyol(u: URL, init?: RequestInit): Response {
         { contentId: 502, title: "Termos", variants: [{ barcode: "8690000000028", stockCode: "TERMOS-1", price: { salePrice: 400, listPrice: 400 }, stock: { quantity: 2 }, vatRate: 20 }] },
       ],
     });
+  if (yol === "finance/che/sellers/777/settlements") {
+    if (u.searchParams.get("transactionType") !== "Sale" || u.searchParams.get("page") !== "0") return json({ totalPages: 1, content: [] });
+    // Sipariş satır satır gelir; 15 günlük her pencerede aynı kayıt dönmesin diye yalnız son pencerede ver
+    if (Number(u.searchParams.get("endDate")) < Date.now() - 60_000) return json({ totalPages: 1, content: [] });
+    return json({
+      totalPages: 1,
+      content: [
+        { orderNumber: "TY-1", shipmentPackageId: 9001, commissionAmount: 20.25, sellerRevenue: 114.75, paymentDate: ms + 10 * 86_400_000 },
+        { orderNumber: "TY-1", shipmentPackageId: 9001, commissionAmount: 20.25, sellerRevenue: 114.75, paymentDate: ms + 10 * 86_400_000 },
+        { orderNumber: null, commissionAmount: null, sellerRevenue: null, paymentDate: null },
+      ],
+    });
+  }
   if (yol === "order/sellers/777/v2/orders")
     return json({
       totalPages: 1,
@@ -456,6 +469,101 @@ d("e-ticaret ve site izleme", () => {
     const [belge] = await vtA((tx) => tx.select().from(s.belgeler).where(eq(s.belgeler.id, kayit!.belgeId!)));
     // KDV dahil fiyattan birim net hesaplanırken kuruş yuvarlaması olabilir (ERP belge motoru birim fiyatı yuvarlar)
     expect(Math.abs(belge!.genelToplamKurus - 31000)).toBeLessThanOrEqual(1);
+  });
+
+  it("Trendyol hakedişi gerçek komisyonu ve ödeme tarihini işler; net kâr maliyet ve kesintiyi düşer", async () => {
+    const ty = kanallar.kanalHaritasi.get("trendyol")!;
+    const m = await vtA((tx) => woo.magazaGetir(tx, "trendyol"));
+    expect(await woo.hakedisleriAl(vtA, m!, ty)).toEqual({ guncellenen: 1 });
+    const [kayit] = await vtA((tx) => tx.select().from(s.eticaretSiparisleri).where(eq(s.eticaretSiparisleri.magazaId, m!.id)));
+    expect(kayit).toMatchObject({ komisyonKurus: 4050, hakedisKurus: 22950, kesintiKaynagi: "gercek" });
+    expect(kayit!.hakedisTarihi! > new Date().toISOString().slice(0, 10)).toBe(true);
+
+    // Kupanın alış fiyatı 50 TL: Trendyol siparişi 2 kupa, KDV dahil 270 → net 225; maliyet 100; komisyon 40,50 → KDV hariç 33,75
+    await vtA((tx) => tx.update(s.urunler).set({ alisFiyatiKurus: 5000 }).where(eq(s.urunler.stokKodu, "KUPA-1")));
+    const analiz = await import("@/modules/analiz/servis");
+    const bugun = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+    const r = await vtA((tx) => analiz.netKar(tx, { baslangic: bugun, bitis: bugun }));
+    const tyKar = r.kanallar.find((x) => x.platform === "trendyol")!;
+    expect(tyKar).toMatchObject({ siparis: 1, gelirKurus: 22500, maliyetKurus: 10000, komisyonKurus: 3375, netKurus: 9125, tahminiSiparis: 0 });
+    expect(r.enKarli.find((u) => u.ad === "Kahve Kupası")).toBeTruthy();
+  });
+
+  it("kesinti ayarı değişince tahmini siparişler yeniden hesaplanır; nakit akışı hakedişleri tarihine yazar", async () => {
+    const m = (await vtA((tx) => woo.magazaGetir(tx, "n11")))!;
+    const ayarli = await vtA(async (tx) => {
+      const [y] = await tx
+        .update(s.eticaretMagazalari)
+        .set({ ayarlar: { ...m.ayarlar, kesinti: { komisyonYuzde: 10, kargoKurus: 3000, hizmetKurus: 0, hakedisGun: 7 } } })
+        .where(eq(s.eticaretMagazalari.id, m.id))
+        .returning();
+      return woo.tahminleriYenile(tx, y!);
+    });
+    expect(ayarli).toBe(1);
+    const [kayit] = await vtA((tx) => tx.select().from(s.eticaretSiparisleri).where(eq(s.eticaretSiparisleri.magazaId, m.id)));
+    expect(kayit).toMatchObject({ komisyonKurus: 2900, kargoKurus: 3000, hakedisKurus: 29000 - 2900 - 3000, kesintiKaynagi: "tahmini" });
+
+    const analiz = await import("@/modules/analiz/servis");
+    const n = await vtA((tx) => analiz.nakitAkisi(tx, 30));
+    const hk = n.kalemler.filter((x) => x.tur === "hakedis");
+    expect(hk.find((x) => x.aciklama.startsWith("Trendyol"))?.tutar).toBe(22950);
+    expect(hk.find((x) => x.aciklama.startsWith("N11"))?.tutar).toBe(23100);
+    expect(n.gunler).toHaveLength(31);
+    expect(n.kapanisKurus).toBe(n.acilisKurus + n.kalemler.reduce((t, x) => t + x.tutar, 0));
+  });
+
+  it("stok tahmini satış hızından tükenme gününü hesaplar ve tedarikçiye taslak alış siparişi açar", async () => {
+    const analiz = await import("@/modules/analiz/servis");
+    const { arkaPlanKiracisi } = await import("@/modules/kiraci/arka-plan");
+    const { cariKaydet } = await import("@/modules/cari/servis");
+    const { cariSemasi } = await import("@/modules/cari/sema");
+    const [kupa] = await vtA((tx) => tx.select().from(s.urunler).where(eq(s.urunler.stokKodu, "KUPA-1")));
+    const depoId = await vtA((tx) => stok.varsayilanDepo(tx));
+    // Son 30 günde 30 adet satış → günde 1
+    await vtA((tx) => tx.insert(s.stokHareketleri).values({ firmaId: A.firmaId, urunId: kupa!.id, depoId, tip: "satis", miktar: "-30", tarih: new Date(Date.now() - 5 * 86_400_000) }));
+    await vtA((tx) => tx.insert(s.stokHareketleri).values({ firmaId: A.firmaId, urunId: kupa!.id, depoId, tip: "giris", miktar: "33" }));
+    const liste = await vtA((tx) => analiz.stokTahmini(tx, { gun: 30, hedefGun: 30 }));
+    const t = liste.find((x) => x.urunId === kupa!.id)!;
+    const stokNow = t.stok;
+    expect(t.gunlukHiz).toBe(1);
+    expect(t.kalanGun).toBe(Math.floor(stokNow));
+    expect(t.oneri).toBe(Math.max(0, Math.ceil(30 - stokNow)));
+
+    const idler = await vtA(async (tx) => {
+      const k = await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId);
+      const tedarikci = await cariKaydet(tx, k, cariSemasi.parse({ tip: "tedarikci", unvan: "Seramik Ltd." }));
+      return analiz.satinAlmaTaslaklari(tx, k, [{ urunId: kupa!.id, tedarikciId: tedarikci, miktar: 25 }]);
+    });
+    expect(idler).toHaveLength(1);
+    const [belge] = await vtA((tx) => tx.select().from(s.belgeler).where(eq(s.belgeler.id, idler[0]!)));
+    expect(belge).toMatchObject({ tur: "siparis", yon: "alis", durum: "taslak", araToplamKurus: 125000 });
+  });
+
+  it("sipariş hazırlama: toplama listesi birleştirir, paketlenince faturalar, kargo firması olmadan kargoya verilmez", async () => {
+    const hz = await import("@/modules/hazirlik/servis");
+    const { arkaPlanKiracisi } = await import("@/modules/kiraci/arka-plan");
+    const liste = await vtA((tx) => hz.hazirlikListesi(tx));
+    const ty = liste.find((x) => x.no === "TY-1")!;
+    expect(ty).toMatchObject({ hazirlik: "bekliyor", belgeTuru: "siparis" });
+    expect(ty.satirlar[0]).toMatchObject({ stokKodu: "KUPA-1", barkod: "8690000000011", miktar: 2 });
+    expect(liste.some((x) => x.no === "HB-77")).toBe(false); // eşleşmeyen ürünlü sipariş hazırlanmaz
+    const toplama = hz.toplamaListesi(liste);
+    expect(toplama.find((x) => x.stokKodu === "KUPA-1")!.miktar).toBeGreaterThanOrEqual(2);
+
+    const stokOnce = Number((await vtA((tx) => stok.stokBakiyeleri(tx, ty.satirlar[0]!.urunId!))).reduce((t, b) => t + Number(b.miktar), 0));
+    const r = await vtA(async (tx) => hz.durumDegistir(tx, await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId), [ty.id], "paketlendi", { faturala: true }));
+    expect(r.faturalanan).toBe(1);
+    const [es] = await vtA((tx) => tx.select().from(s.eticaretSiparisleri).where(eq(s.eticaretSiparisleri.id, ty.id)));
+    const [fatura] = await vtA((tx) => tx.select().from(s.belgeler).where(eq(s.belgeler.id, es!.belgeId!)));
+    expect(fatura).toMatchObject({ tur: "fatura", durum: "onaylandi" });
+    expect(es!.paketlenmeAt).not.toBeNull();
+    const stokSonra = Number((await vtA((tx) => stok.stokBakiyeleri(tx, ty.satirlar[0]!.urunId!))).reduce((t, b) => t + Number(b.miktar), 0));
+    expect(stokSonra).toBe(stokOnce - 2);
+
+    await expect(vtA(async (tx) => hz.durumDegistir(tx, await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId), [ty.id], "kargolandi"))).rejects.toThrow(/Kargo firmasını/);
+    await vtA(async (tx) => hz.durumDegistir(tx, await arkaPlanKiracisi(tx, A.firmaId, A.kullaniciId), [ty.id], "kargolandi", { kargoFirmasi: "Trendyol Express", takipNo: "TEX123" }));
+    expect((await vtA((tx) => hz.hazirlikListesi(tx))).some((x) => x.id === ty.id)).toBe(false);
+    expect((await vtA((tx) => hz.hazirlikListesi(tx, { kargolananlar: true }))).find((x) => x.id === ty.id)).toMatchObject({ takipNo: "TEX123" });
   });
 
   it("dış adres koruması yerel ağı reddeder", async () => {

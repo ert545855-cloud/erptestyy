@@ -39,9 +39,14 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
     ogeler.push({ etiket: "Alış belgeleri", yol: "/belgeler/alis", ikon: "alis" });
   }
   if (izinVar(k, "kasa")) ogeler.push({ etiket: "Kasa ve banka", yol: "/kasa", ikon: "kasa" });
-  if (izinVar(k, "raporlar")) ogeler.push({ etiket: "Raporlar", yol: "/raporlar", ikon: "raporlar" });
+  if (izinVar(k, "raporlar")) {
+    ogeler.push({ etiket: "Raporlar", yol: "/raporlar", ikon: "raporlar" });
+    ogeler.push({ etiket: "Analiz", yol: "/analiz", ikon: "analiz" });
+  }
   if (k.aktifEklentiler.has("bildirimler")) ogeler.push({ etiket: "Bildirimler", yol: "/bildirimler", ikon: "bildirimler", rozet: okunmamis });
-  if (izinVar(k, "eklentiler") && KANAL_KODLARI.some((x) => k.aktifEklentiler.has(x))) ogeler.push({ etiket: "E-ticaret", yol: "/eklentiler/kanal", ikon: "eticaret" });
+  const kanalVar = KANAL_KODLARI.some((x) => k.aktifEklentiler.has(x));
+  if (kanalVar && izinVar(k, "satis")) ogeler.push({ etiket: "Sipariş hazırlama", yol: "/hazirlik", ikon: "hazirlik" });
+  if (izinVar(k, "eklentiler") && kanalVar) ogeler.push({ etiket: "E-ticaret", yol: "/eklentiler/kanal", ikon: "eticaret" });
   if (izinVar(k, "eklentiler") && k.aktifEklentiler.has("site_izleme")) ogeler.push({ etiket: "Web siteleri", yol: "/eklentiler/site-izleme", ikon: "web" });
   if (izinVar(k, "eklentiler")) ogeler.push({ etiket: "Eklentiler", yol: "/eklentiler", ikon: "eklentiler" });
   if (izinVar(k, "ayarlar") || izinVar(k, "kullanicilar")) ogeler.push({ etiket: "Ayarlar", yol: "/ayarlar", ikon: "ayarlar" });

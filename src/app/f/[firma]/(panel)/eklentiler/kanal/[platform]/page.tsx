@@ -11,6 +11,7 @@ import { tanimlar } from "@/modules/stok/servis";
 import { notFound } from "next/navigation";
 import { eslesmeSayisi, kimlikCoz, magazaGetir, sonSiparisler } from "@/modules/eticaret/cekirdek";
 import { kanalHaritasi } from "@/modules/eticaret/kanallar";
+import { kesintiAyari } from "@/modules/eticaret/kanal";
 import { tl } from "@/lib/para";
 import {
   Kart,
@@ -29,6 +30,7 @@ import {
   MagazaIslemleri,
   UrunAktarFormu,
   YenidenDene,
+  KesintiFormu,
 } from "../formlar";
 
 export async function generateMetadata({ params }: { params: Promise<{ platform: string }> }) {
@@ -226,7 +228,7 @@ export default async function KanalSayfasi({
                       <dd className="text-xs">{zaman(m.sonUrunAktarim)}</dd>
                     </div>
                   </dl>
-                  {duzenler && acik && <MagazaIslemleri platform={kanal.platform} aktif={m.aktif} />}
+                  {duzenler && acik && <MagazaIslemleri platform={kanal.platform} aktif={m.aktif} hakedis={!!kanal.hakedisler} />}
                 </KartIcerik>
               </Kart>
             )}
@@ -345,6 +347,17 @@ export default async function KanalSayfasi({
                     }
                     depolar={veri.depolar}
                   />
+                </KartIcerik>
+              </Kart>
+            )}
+            {m && duzenler && (
+              <Kart>
+                <KartBaslik>
+                  <KartAdi>Kârlılık ayarları</KartAdi>
+                  <KartAciklama>Net kâr ve nakit akışı tahmini için komisyon, kargo ve ödeme günü.</KartAciklama>
+                </KartBaslik>
+                <KartIcerik>
+                  <KesintiFormu platform={kanal.platform} deger={kesintiAyari(m.ayarlar)} hakedisVar={!!kanal.hakedisler} />
                 </KartIcerik>
               </Kart>
             )}

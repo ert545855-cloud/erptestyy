@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  TrendingUp,
+  PackageCheck,
   LayoutDashboard,
   Boxes,
   Users,
@@ -45,6 +47,8 @@ const IKONLAR = {
   bildirimler: Bell,
   web: Globe,
   eticaret: Store,
+  analiz: TrendingUp,
+  hazirlik: PackageCheck,
 } as const;
 
 export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLAR; rozet?: number };

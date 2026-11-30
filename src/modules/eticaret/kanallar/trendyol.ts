@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { basicAuth, bekle, ekOku, jsonIstek, parcala, pencereler, sayi, tlKurus, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
+import { basicAuth, bekle, ekOku, jsonIstek, parcala, pencereler, sayi, tlKurus, type Hakedis, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
 
 /**
  * Trendyol Pazaryeri (apigw.trendyol.com/integration). Kimlik: Satıcı ID + API Key + API Secret (Basic).
@@ -186,6 +186,31 @@ export const trendyolKanali: Kanal = {
           }),
         },
       });
+    }
+  },
+
+  /** Cari hesap ekstresi (satış kayıtları): sipariş başına komisyon, satıcı hakedişi ve ödeme tarihi. Pencere ≤ 15 gün. */
+  async *hakedisler(k, _a, baslangic, bitis) {
+    for (const [a, b] of pencereler(baslangic, 14, bitis)) {
+      for (let sayfa = 0; sayfa < 100; sayfa++) {
+        const q = new URLSearchParams({ startDate: String(a.getTime()), endDate: String(b.getTime()), transactionType: "Sale", page: String(sayfa), size: "500" });
+        const { veri } = await istek<{
+          totalPages: number;
+          content: { orderNumber: string | null; shipmentPackageId?: number | null; commissionAmount: number | null; sellerRevenue: number | null; paymentDate: number | null }[];
+        }>(k, `finance/che/sellers/${k.saticiId}/settlements?${q}`);
+        const liste: Hakedis[] = (veri.content ?? [])
+          .filter((x) => x.orderNumber)
+          .map((x) => ({
+            siparisNo: x.orderNumber!,
+            uzakId: x.shipmentPackageId ? String(x.shipmentPackageId) : null,
+            komisyonTl: sayi(x.commissionAmount),
+            saticiHakedisiTl: sayi(x.sellerRevenue),
+            odemeTarihi: x.paymentDate ? new Date(x.paymentDate) : null,
+          }));
+        yield liste;
+        if (sayfa + 1 >= (veri.totalPages ?? 0)) break;
+        await bekle(250);
+      }
     }
   },
 

@@ -1,6 +1,8 @@
 import { kiraciIslemi } from "@/db";
 import { epostaKuyrugaEkle } from "@/modules/eposta/servis";
-import { degisenUrunler, hataYaz, magazaGetir, siparisleriAl, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
+import { eq, sql } from "drizzle-orm";
+import { eticaretMagazalari } from "@/db/schema";
+import { degisenUrunler, hakedisleriAl, hataYaz, magazaGetir, siparisleriAl, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
 import type { Kanal } from "@/modules/eticaret/kanal";
 import { KANALLAR } from "@/modules/eticaret/kanallar";
 import type { EklentiTanimi } from "../tipler";
@@ -53,6 +55,21 @@ export function kanalEklentisi(kanal: Kanal): EklentiTanimi {
           if (urunIdleri.length) await stokGonder(b.vt, m, kanal, urunIdleri);
         } catch (e) {
           hatalar.push(`Stok/fiyat gönderilemedi: ${(e as Error).message}`);
+        }
+      }
+      // Gerçek hakediş kayıtları (komisyon, ödeme tarihi) 6 saatte bir çekilir
+      const son = Number(m.ayarlar.sonHakedisAt ?? 0);
+      if (kanal.hakedisler && Date.now() - son > 6 * 3600_000) {
+        try {
+          await hakedisleriAl(b.vt, m, kanal);
+          await b.vt((tx) =>
+            tx
+              .update(eticaretMagazalari)
+              .set({ ayarlar: sql`${eticaretMagazalari.ayarlar} || ${JSON.stringify({ sonHakedisAt: Date.now() })}::jsonb` })
+              .where(eq(eticaretMagazalari.id, m.id)),
+          );
+        } catch (e) {
+          hatalar.push(`Hakedişler alınamadı: ${(e as Error).message}`);
         }
       }
       const hata = hatalar.join(" · ") || null;

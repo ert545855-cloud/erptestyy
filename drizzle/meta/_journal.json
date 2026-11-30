@@ -43,6 +43,13 @@
       "when": 1796048960116,
       "tag": "0005_eticaret_kanallar",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796060501689,
+      "tag": "0006_analiz_ve_hazirlik",
+      "breakpoints": true
     }
   ]
 }

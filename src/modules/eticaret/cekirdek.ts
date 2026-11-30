@@ -12,7 +12,7 @@ import { cariKaydet } from "@/modules/cari/servis";
 import { cariSemasi } from "@/modules/cari/sema";
 import { belgeKaydet, belgeOnayla, posFiyati } from "@/modules/satis/servis";
 import { belgeSemasi } from "@/modules/satis/sema";
-import type { Kanal, KanalAyarlari, Kimlik, OrtakSiparis, StokDegisimi } from "./kanal";
+import { tahminiKesinti, type Kanal, type KanalAyarlari, type Kimlik, type OrtakSiparis, type StokDegisimi } from "./kanal";
 
 /** Kiracı bağlamında kısa transaction açan çalıştırıcı (RLS altında) */
 export type Vt = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
@@ -170,7 +170,16 @@ export async function urunleriIceAktar(vt: Vt, m: Magaza, kanal: Kanal, acilisSt
             await stokHareketiEkle(tx, kb, stokHareketSemasi.parse({ urunId, depoId, tip: "giris", miktar: String(a.stok), aciklama: `Açılış stoğu (${m.ad})` }));
           }
           sonuc.eklenen++;
-        } else sonuc.eslesen++;
+        } else {
+          sonuc.eslesen++;
+          // ERP ürününde barkod yoksa kanaldakini yaz (paketlemede barkod okutmak için); başka üründe kullanılıyorsa dokunma
+          if (a.barkod && /^[0-9A-Za-z\-.]{1,64}$/.test(a.barkod)) {
+            await tx.execute(sql`
+              update erp.urunler set barkod = ${a.barkod}, updated_at = now()
+              where id = ${urunId} and barkod is null
+                and not exists (select 1 from erp.urunler o where o.barkod = ${a.barkod} and o.deleted_at is null)`);
+          }
+        }
         esliUrun.add(urunId);
         await tx
           .insert(eticaretUrunEslesmeleri)
@@ -296,6 +305,7 @@ export async function siparisIsle(tx: Tx, m: Magaza, s: OrtakSiparis): Promise<s
       musteri: s.musteri.ad || s.musteri.eposta || null,
       toplamKurus: Math.round(s.toplamTl * 100),
       tarih: s.tarih,
+      ...tahminiKesinti(m.ayarlar, Math.round(s.toplamTl * 100), s.tarih),
     })
     .onConflictDoNothing()
     .returning({ id: eticaretSiparisleri.id });
@@ -463,4 +473,59 @@ export async function sonSiparisler(tx: Tx, magazaId: string) {
 export async function eslesmeSayisi(tx: Tx, magazaId: string) {
   const [r] = await tx.select({ n: sql<number>`count(*)::int` }).from(eticaretUrunEslesmeleri).where(eq(eticaretUrunEslesmeleri.magazaId, magazaId));
   return r?.n ?? 0;
+}
+
+/* ------------------------------ Hakediş mutabakatı ------------------------------ */
+
+/**
+ * Kanalın gerçek hakediş kayıtlarını (komisyon, satıcı hakedişi, ödeme tarihi) siparişlere işler.
+ * Tahmini kesintilerin yerini alır. Kanal desteklemiyorsa hiçbir şey yapmaz.
+ */
+export async function hakedisleriAl(vt: Vt, m: Magaza, kanal: Kanal, gun = 45): Promise<{ guncellenen: number }> {
+  if (!kanal.hakedisler) return { guncellenen: 0 };
+  const bitis = new Date();
+  const baslangic = new Date(bitis.getTime() - gun * 86_400_000);
+  // Aynı siparişin satır satır gelen kayıtları toplanır
+  const toplam = new Map<string, { komisyon: number; diger: number; hakedis: number; odeme: Date | null; uzakId?: string | null }>();
+  for await (const sayfa of kanal.hakedisler(kimlikCoz(m), m.ayarlar, baslangic, bitis)) {
+    for (const h of sayfa) {
+      const t = toplam.get(h.siparisNo) ?? { komisyon: 0, diger: 0, hakedis: 0, odeme: null, uzakId: h.uzakId };
+      t.komisyon += h.komisyonTl;
+      t.diger += h.digerKesintiTl ?? 0;
+      t.hakedis += h.saticiHakedisiTl;
+      if (h.odemeTarihi && (!t.odeme || h.odemeTarihi > t.odeme)) t.odeme = h.odemeTarihi;
+      toplam.set(h.siparisNo, t);
+    }
+  }
+  let guncellenen = 0;
+  await vt(async (tx) => {
+    for (const [no, t] of toplam) {
+      const r = await tx
+        .update(eticaretSiparisleri)
+        .set({
+          komisyonKurus: Math.round(t.komisyon * 100),
+          hizmetKurus: Math.round(t.diger * 100),
+          kargoKurus: 0,
+          hakedisKurus: Math.round(t.hakedis * 100),
+          hakedisTarihi: t.odeme ? new Date(t.odeme.getTime() + 3 * 3600_000).toISOString().slice(0, 10) : undefined,
+          kesintiKaynagi: "gercek",
+        })
+        .where(and(eq(eticaretSiparisleri.magazaId, m.id), t.uzakId ? eq(eticaretSiparisleri.uzakId, t.uzakId) : eq(eticaretSiparisleri.uzakNo, no)))
+        .returning({ id: eticaretSiparisleri.id });
+      guncellenen += r.length;
+    }
+  });
+  return { guncellenen };
+}
+
+/** Kesinti ayarı değişince henüz gerçek kaydı gelmemiş siparişlerin tahminini yeniler */
+export async function tahminleriYenile(tx: Tx, m: Magaza) {
+  const liste = await tx
+    .select({ id: eticaretSiparisleri.id, toplam: eticaretSiparisleri.toplamKurus, tarih: eticaretSiparisleri.tarih, createdAt: eticaretSiparisleri.createdAt })
+    .from(eticaretSiparisleri)
+    .where(and(eq(eticaretSiparisleri.magazaId, m.id), eq(eticaretSiparisleri.kesintiKaynagi, "tahmini")));
+  for (const s of liste) {
+    await tx.update(eticaretSiparisleri).set(tahminiKesinti(m.ayarlar, s.toplam, s.tarih ?? s.createdAt)).where(eq(eticaretSiparisleri.id, s.id));
+  }
+  return liste.length;
 }

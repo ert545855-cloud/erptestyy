@@ -114,6 +114,8 @@ export interface Kanal {
   /** Değişen stok/fiyatları kanala yazar */
   stokFiyatGonder(k: Kimlik, ayarlar: KanalAyarlari, degisimler: StokDegisimi[]): Promise<void>;
   /** Verilen tarihten sonra değişen siparişleri sayfa sayfa verir */
+  /** Kanalın gerçek hakediş kayıtları (komisyon, satıcıya ödenecek tutar, ödeme tarihi). Yoksa ayarlardan tahmin edilir. */
+  hakedisler?(k: Kimlik, ayarlar: KanalAyarlari, baslangic: Date, bitis: Date): AsyncGenerator<Hakedis[]>;
   siparisSayfalari(k: Kimlik, ayarlar: KanalAyarlari, baslangic: Date): AsyncGenerator<OrtakSiparis[]>;
 }
 
@@ -219,4 +221,39 @@ export function pencereler(baslangic: Date, gun: number, simdi = new Date()): [D
     a = b;
   }
   return sonuc;
+}
+
+/** Kanalın bir sipariş için bildirdiği kesinti ve ödeme (TL) */
+export type Hakedis = {
+  siparisNo: string;
+  /** Kanal paket kimliği biliniyorsa */
+  uzakId?: string | null;
+  komisyonTl: number;
+  /** Kargo, hizmet bedeli gibi diğer kesintiler */
+  digerKesintiTl?: number;
+  saticiHakedisiTl: number;
+  odemeTarihi: Date | null;
+};
+
+/** Mağaza ayarındaki kesinti varsayımları (KDV dahil) */
+export type KesintiAyari = { komisyonYuzde: number; kargoKurus: number; hizmetKurus: number; hakedisGun: number };
+export const KESINTI_VARSAYILAN: KesintiAyari = { komisyonYuzde: 0, kargoKurus: 0, hizmetKurus: 0, hakedisGun: 14 };
+export function kesintiAyari(ayarlar: KanalAyarlari | null | undefined): KesintiAyari {
+  const k = (ayarlar?.kesinti ?? {}) as Partial<KesintiAyari>;
+  const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : d);
+  return {
+    komisyonYuzde: n(k.komisyonYuzde, KESINTI_VARSAYILAN.komisyonYuzde),
+    kargoKurus: n(k.kargoKurus, KESINTI_VARSAYILAN.kargoKurus),
+    hizmetKurus: n(k.hizmetKurus, KESINTI_VARSAYILAN.hizmetKurus),
+    hakedisGun: n(k.hakedisGun, KESINTI_VARSAYILAN.hakedisGun),
+  };
+}
+
+/** Ayarlardan tahmini kesinti ve hakediş (kuruş) */
+export function tahminiKesinti(ayarlar: KanalAyarlari | null | undefined, toplamKurus: number, tarih: Date) {
+  const a = kesintiAyari(ayarlar);
+  const komisyonKurus = Math.round((toplamKurus * a.komisyonYuzde) / 100);
+  const hakedisKurus = toplamKurus - komisyonKurus - a.kargoKurus - a.hizmetKurus;
+  const hakedisTarihi = new Date(tarih.getTime() + 3 * 3600_000 + a.hakedisGun * 86_400_000).toISOString().slice(0, 10);
+  return { komisyonKurus, kargoKurus: a.kargoKurus, hizmetKurus: a.hizmetKurus, hakedisKurus, hakedisTarihi };
 }
