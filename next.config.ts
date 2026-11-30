@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Docker imajında standalone çıktı; Hostinger Node.js hosting gibi ortamlarda standart "next start"
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   serverExternalPackages: ["pdfmake", "exceljs", "bwip-js", "nodemailer", "postgres"],
   experimental: {
