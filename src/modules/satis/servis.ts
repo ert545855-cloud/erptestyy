@@ -22,7 +22,12 @@ import { belgeStokHareketleri, varsayilanDepo } from "@/modules/stok/servis";
 import { riskKontrol, tahsilatOdemeKaydet } from "@/modules/cari/servis";
 import { BELGE_ONEKLERI, SONRAKI_TUR, type belgeSatiriSemasi, type belgeSemasi, type posSemasi } from "./sema";
 
-export class BelgeHatasi extends Error {}
+export class BelgeHatasi extends Error {
+  constructor(m: string) {
+    super(m);
+    this.name = "BelgeHatasi";
+  }
+}
 type B = Pick<Kiraci, "firma" | "kullanici" | "paket">;
 type Tur = "teklif" | "siparis" | "irsaliye" | "fatura";
 type Yon = "satis" | "alis";

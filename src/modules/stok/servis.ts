@@ -15,7 +15,12 @@ import type { Kiraci } from "@/modules/kiraci/baglam";
 import type { z } from "zod";
 import type { depoSemasi, stokHareketSemasi, transferSemasi, urunSemasi } from "./sema";
 
-export class StokHatasi extends Error {}
+export class StokHatasi extends Error {
+  constructor(m: string) {
+    super(m);
+    this.name = "StokHatasi";
+  }
+}
 
 type B = Pick<Kiraci, "firma" | "kullanici" | "paket">;
 

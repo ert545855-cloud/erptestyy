@@ -8,7 +8,12 @@ import type { Kiraci } from "@/modules/kiraci/baglam";
 import { bugunIso, gunFarki } from "@/lib/tarih";
 import type { cariSemasi, tahsilatSemasi } from "./sema";
 
-export class CariHatasi extends Error {}
+export class CariHatasi extends Error {
+  constructor(m: string) {
+    super(m);
+    this.name = "CariHatasi";
+  }
+}
 
 type B = Pick<Kiraci, "firma" | "kullanici">;
 

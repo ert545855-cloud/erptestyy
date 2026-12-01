@@ -7,7 +7,12 @@ import type { Kiraci } from "@/modules/kiraci/baglam";
 import { tutarAlani } from "@/modules/stok/sema";
 import { isoTarih } from "@/lib/tarih";
 
-export class KasaHatasi extends Error {}
+export class KasaHatasi extends Error {
+  constructor(m: string) {
+    super(m);
+    this.name = "KasaHatasi";
+  }
+}
 type B = Pick<Kiraci, "firma" | "kullanici">;
 
 const tarihAlani = z.string().transform((v, ctx) => {

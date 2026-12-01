@@ -32,6 +32,7 @@ export class KayitHatasi extends Error {
     public alan?: keyof KayitGirdisi,
   ) {
     super(mesaj);
+    this.name = "KayitHatasi";
   }
 }
 
