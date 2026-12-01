@@ -76,8 +76,21 @@ async function cizimsiz(dosya: ArrayBuffer): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: "arraybuffer" });
 }
 
-/** Excel dosyasındaki ilk sayfayı başlık satırına göre nesne dizisine çevirir */
-export async function excelOku(dosya: ArrayBuffer, enFazla = 10_000): Promise<Record<string, string>[]> {
+/** Hücrenin metni: sayı ve formül sonuçları biçimsiz ham değeriyle, ondalık virgülle (₺ / binlik ayırıcı olmadan) */
+function hucreMetni(c: ExcelJS.Cell): string {
+  const v = c.value as unknown;
+  const sayi = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1e6) / 1e6).replace(".", ","));
+  if (typeof v === "number") return sayi(v);
+  if (v && typeof v === "object" && "result" in v && typeof (v as { result: unknown }).result === "number") return sayi((v as { result: number }).result);
+  return String(c.text ?? "").trim();
+}
+
+/**
+ * Excel dosyasındaki ilk sayfayı başlık satırına göre nesne dizisine çevirir. Her satırın Excel'deki
+ * satır numarası "__satir" alanındadır. baslikPuani verilirse başlık satırı ilk 20 satır arasında en yüksek
+ * puanı alan satırdır (üstte başlık/açıklama satırları olan dosyalar için); verilmezse 1. satırdır.
+ */
+export async function excelOku(dosya: ArrayBuffer, enFazla = 10_000, baslikPuani?: (hucreler: string[]) => number): Promise<Record<string, string>[]> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(dosya);
@@ -95,25 +108,51 @@ export async function excelOku(dosya: ArrayBuffer, enFazla = 10_000): Promise<Re
       throw new KullaniciHatasi("Dosya okunamadı. Excel'de açıp “Farklı kaydet → Excel Çalışma Kitabı (.xlsx)” ile kaydedip tekrar deneyin.");
     }
   }
-  const ws = wb.worksheets[0];
+  // Veri içeren ilk sayfa (boş kapak sayfalarını atla)
+  const ws = wb.worksheets.find((w) => w.actualRowCount > 0) ?? wb.worksheets[0];
   if (!ws) return [];
-  const basliklar: string[] = [];
-  ws.getRow(1).eachCell({ includeEmpty: true }, (c, i) => {
-    basliklar[i] = String(c.text ?? "").trim();
+
+  const satirMetni = (no: number) => {
+    const h: string[] = [];
+    ws.getRow(no).eachCell({ includeEmpty: true }, (c, i) => {
+      h[i] = String(c.text ?? "").trim();
+    });
+    return h;
+  };
+  let baslikNo = 1;
+  if (baslikPuani) {
+    let enIyi = 0;
+    for (let no = 1; no <= Math.min(20, ws.rowCount); no++) {
+      const puan = baslikPuani(satirMetni(no).filter(Boolean));
+      if (puan > enIyi) {
+        enIyi = puan;
+        baslikNo = no;
+      }
+    }
+  }
+  const basliklar = satirMetni(baslikNo);
+  // Aynı başlık iki kez geçerse ikincisi "Başlık (2)" olur
+  const gorulen = new Map<string, number>();
+  basliklar.forEach((b, i) => {
+    if (!b) return;
+    const n = (gorulen.get(b) ?? 0) + 1;
+    gorulen.set(b, n);
+    if (n > 1) basliklar[i] = `${b} (${n})`;
   });
+
   const sonuc: Record<string, string>[] = [];
   ws.eachRow((row, no) => {
-    if (no === 1 || sonuc.length >= enFazla) return;
+    if (no <= baslikNo || sonuc.length >= enFazla) return;
     const o: Record<string, string> = {};
     let dolu = false;
     row.eachCell({ includeEmpty: true }, (c, i) => {
       const b = basliklar[i];
       if (!b) return;
-      const t = String(c.text ?? "").trim();
+      const t = hucreMetni(c);
       if (t) dolu = true;
       o[b] = t;
     });
-    if (dolu) sonuc.push(o);
+    if (dolu) sonuc.push({ ...o, __satir: String(no) });
   });
   return sonuc;
 }

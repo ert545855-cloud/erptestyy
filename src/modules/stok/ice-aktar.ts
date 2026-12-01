@@ -49,18 +49,57 @@ const ESANLAMLI: Record<string, string[]> = {
   "Açılış Stoğu": ["acilisstogu", "acilisstok", "stok", "stokadedi", "stokmiktari", "miktar", "adet", "envanter", "quantity", "stock"],
 };
 
+/** Tam eşleşme yoksa başlığın içinde aranan ifadeler (ör. "Ürün Adı (Türkçe)", "Satış Fiyatı ₺", "KDV %") */
+const ICINDE: Record<string, string[]> = {
+  Ad: ["urunadi", "urunismi", "urunbasligi", "productname", "stokadi"],
+  "Stok Kodu": ["stokkodu", "urunkodu", "modelkodu", "sku"],
+  Barkod: ["barkod", "barcode", "gtin", "ean"],
+  Kategori: ["kategori", "category"],
+  "Alış Fiyatı": ["alisfiyat", "maliyet"],
+  "Satış Fiyatı": ["satisfiyat", "satilacakfiyat"],
+  KDV: ["kdv"],
+  "Kritik Stok": ["kritikstok", "minimumstok"],
+  "Açılış Stoğu": ["stokadedi", "stokmiktari", "mevcutstok", "acilisstog"],
+};
+
+/** Başlığın hangi standart alana karşılık geldiği; tanınmıyorsa undefined */
+function alanBul(baslik: string, dolu: Set<string>): string | undefined {
+  const s = sade(baslik);
+  if (!s) return undefined;
+  const tam = Object.keys(ESANLAMLI).find((a) => !dolu.has(a) && ESANLAMLI[a]!.includes(s));
+  if (tam) return tam;
+  return Object.keys(ICINDE).find((a) => !dolu.has(a) && ICINDE[a]!.some((x) => s.includes(x)));
+}
+
+/** Bir satırın başlık satırı olma puanı: tanınan sütun sayısı (ürün adı sütunu yoksa 0) */
+export function baslikPuani(hucreler: string[]): number {
+  const dolu = new Set<string>();
+  for (const h of hucreler) {
+    const a = alanBul(h, dolu);
+    if (a) dolu.add(a);
+  }
+  return dolu.has("Ad") ? dolu.size : 0;
+}
+
 /** Dosyadaki başlıkları standart başlıklara çevirir; tanınmayan sütunlar yok sayılır */
 export function basliklariEsle(satirlar: Record<string, string>[]): Record<string, string>[] {
   if (!satirlar.length) return satirlar;
   const harita = new Map<string, string>();
-  const kullanilan = new Set<string>();
-  const basliklar = new Set(satirlar.flatMap((r) => Object.keys(r)));
-  for (const b of basliklar) {
-    const s = sade(b);
-    const alan = Object.keys(ESANLAMLI).find((a) => !kullanilan.has(a) && ESANLAMLI[a]!.includes(s));
-    if (alan) {
-      harita.set(b, alan);
-      kullanilan.add(alan);
+  const dolu = new Set<string>();
+  const basliklar = [...new Set(satirlar.flatMap((r) => Object.keys(r)))].filter((b) => b !== "__satir");
+  // Önce tam eşleşmeler, sonra "içinde geçen"ler: "Stok" sütunu "Stok Kodu"nu kapmasın
+  for (const tur of ["tam", "icinde"] as const) {
+    for (const b of basliklar) {
+      if (harita.has(b)) continue;
+      const s = sade(b);
+      const a =
+        tur === "tam"
+          ? Object.keys(ESANLAMLI).find((x) => !dolu.has(x) && ESANLAMLI[x]!.includes(s))
+          : Object.keys(ICINDE).find((x) => !dolu.has(x) && ICINDE[x]!.some((y) => s.includes(y)));
+      if (a) {
+        harita.set(b, a);
+        dolu.add(a);
+      }
     }
   }
   return satirlar.map((r) => {
@@ -69,9 +108,22 @@ export function basliklariEsle(satirlar: Record<string, string>[]): Record<strin
       const alan = harita.get(b);
       if (alan && !(alan in o)) o[alan] = v;
     }
+    if (r.__satir) o.__satir = r.__satir;
     return o;
   });
 }
+
+/** "₺1.250,00", "1250 TL", "1,250.00" → tutar metni; boşsa "0" */
+const tutarMetni = (v: string | undefined) => {
+  const t = (v ?? "").replace(/[₺$€\s]|TL|TRY/gi, "");
+  if (!t) return "0";
+  // Hem nokta hem virgül varsa sondaki ondalık ayırıcıdır
+  let n = t;
+  if (t.includes(".") && t.includes(",")) n = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "") : t.replace(/,/g, "").replace(".", ",");
+  // 2'den fazla kuruş hanesi (12,375) yuvarlanır
+  const m = n.match(/^(\d+),(\d{3,})$/);
+  return m ? Number(`${m[1]}.${m[2]}`).toFixed(2).replace(".", ",") : n;
+};
 
 /**
  * Excel'den toplu ürün aktarımı. Stok koduna göre: varsa günceller, yoksa ekler.
@@ -80,7 +132,7 @@ export function basliklariEsle(satirlar: Record<string, string>[]): Record<strin
 export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullanici" | "paket">, hamSatirlar: Record<string, string>[]) {
   const satirlar = basliklariEsle(hamSatirlar);
   if (hamSatirlar.length && !satirlar.some((r) => r["Ad"]))
-    throw new KullaniciHatasi(`Ürün adı sütunu bulunamadı. İlk satırda “Ad” (ya da “Ürün Adı”) başlığı olmalı. Dosyadaki başlıklar: ${[...new Set(hamSatirlar.flatMap((r) => Object.keys(r)))].slice(0, 8).join(", ")}`);
+    throw new KullaniciHatasi(`Ürün adı sütunu bulunamadı. Başlık satırında “Ad” ya da “Ürün Adı” sütunu olmalı. Okunan başlıklar: ${[...new Set(hamSatirlar.flatMap((r) => Object.keys(r)))].filter((b) => b !== "__satir").slice(0, 8).join(", ")}`);
   const [b, kdv, kat] = await Promise.all([
     tx.select().from(birimler),
     tx.select().from(kdvOranlari),
@@ -98,7 +150,7 @@ export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullan
 
   for (let i = 0; i < satirlar.length; i++) {
     const r = satirlar[i]!;
-    const satirNo = i + 2;
+    const satirNo = Number(r.__satir) || i + 2;
     try {
       const birim = birimBul(r["Birim"] || "ADET");
       if (!birim) throw new Error(`Birim bulunamadı: ${r["Birim"]}`);
@@ -133,8 +185,8 @@ export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullan
         kategoriId,
         birimId: birim.id,
         kdvOraniId: kdvKaydi.id,
-        alisFiyati: r["Alış Fiyatı"] || "0",
-        satisFiyati: r["Satış Fiyatı"] || "0",
+        alisFiyati: tutarMetni(r["Alış Fiyatı"]),
+        satisFiyati: tutarMetni(r["Satış Fiyatı"]),
         kdvDahil: true,
         kritikStok: r["Kritik Stok"] || "0",
       });

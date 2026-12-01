@@ -11,7 +11,7 @@ import {
   urunKaydet,
   urunSil,
 } from "@/modules/stok/servis";
-import { urunleriIceAktar } from "@/modules/stok/ice-aktar";
+import { baslikPuani, urunleriIceAktar } from "@/modules/stok/ice-aktar";
 
 export async function urunKaydetEylemi(girdi: unknown): Promise<IslemSonucu<{ id: string }>> {
   return islem(async () => {
@@ -68,7 +68,8 @@ export async function iceAktarEylemi(
     if (dosya.size > 5 * 1024 * 1024) throw new KullaniciHatasi("Dosya en fazla 5 MB olabilir");
     // Excel kütüphanesi ağır: yalnız içe aktarırken yüklenir
     const { excelOku } = await import("@/lib/excel");
-    const satirlar = await excelOku(await dosya.arrayBuffer(), 5000);
+    // Üstte başlık/açıklama satırları olabilir: sütun adlarının bulunduğu satır aranır
+    const satirlar = await excelOku(await dosya.arrayBuffer(), 5000, baslikPuani);
     return kiraciIslemiYap("stok", "olustur", (tx, k) => urunleriIceAktar(tx, k, satirlar));
   });
 }
