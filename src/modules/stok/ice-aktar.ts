@@ -5,6 +5,7 @@ import { birimler, kategoriler, kdvOranlari, stokHareketleri, urunler } from "@/
 import type { Kiraci } from "@/modules/kiraci/baglam";
 import { urunSemasi } from "./sema";
 import { urunKaydet, varsayilanDepo } from "./servis";
+import { KullaniciHatasi } from "@/lib/islem";
 
 export const ICE_AKTARMA_BASLIKLARI = [
   "Ad",
@@ -21,11 +22,65 @@ export const ICE_AKTARMA_BASLIKLARI = [
 
 export const ICE_AKTARMA_ORNEK = ["Örnek Ürün", "URN-001", "8690000000001", "Genel", "ADET", "100,00", "150,00", 20, 5, 10];
 
+/** Başlığı karşılaştırma için sadeleştirir: küçük harf, Türkçe harfler ASCII, boşluk/noktalama yok */
+const sade = (s: string) =>
+  s
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/\(.*?\)/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+/** Her alan için kabul edilen başlık yazımları (sadeleştirilmiş). Pazaryeri ve muhasebe programı dışa aktarımları dahil. */
+const ESANLAMLI: Record<string, string[]> = {
+  Ad: ["ad", "adi", "urunadi", "urun", "urunismi", "isim", "stokadi", "malzemeadi", "baslik", "urunbasligi", "name", "productname", "title"],
+  "Stok Kodu": ["stokkodu", "urunkodu", "kod", "sku", "saticistokkodu", "stokkod", "malzemekodu", "modelkodu", "code", "productcode", "merchantsku"],
+  Barkod: ["barkod", "barkodno", "barcode", "ean", "gtin"],
+  Kategori: ["kategori", "kategoriadi", "grup", "urungrubu", "category"],
+  Birim: ["birim", "olcubirimi", "unit"],
+  "Alış Fiyatı": ["alisfiyati", "alis", "maliyet", "alisfiyat", "birimmaliyet", "cost", "purchaseprice"],
+  "Satış Fiyatı": ["satisfiyati", "satis", "fiyat", "satisfiyat", "birimfiyat", "etiketfiyati", "price", "saleprice", "trendyoldasatilacakfiyat"],
+  KDV: ["kdv", "kdvorani", "kdvyuzdesi", "vergiorani", "vat", "vatrate"],
+  "Kritik Stok": ["kritikstok", "minimumstok", "minstok", "kritikseviye"],
+  "Açılış Stoğu": ["acilisstogu", "acilisstok", "stok", "stokadedi", "stokmiktari", "miktar", "adet", "envanter", "quantity", "stock"],
+};
+
+/** Dosyadaki başlıkları standart başlıklara çevirir; tanınmayan sütunlar yok sayılır */
+export function basliklariEsle(satirlar: Record<string, string>[]): Record<string, string>[] {
+  if (!satirlar.length) return satirlar;
+  const harita = new Map<string, string>();
+  const kullanilan = new Set<string>();
+  const basliklar = new Set(satirlar.flatMap((r) => Object.keys(r)));
+  for (const b of basliklar) {
+    const s = sade(b);
+    const alan = Object.keys(ESANLAMLI).find((a) => !kullanilan.has(a) && ESANLAMLI[a]!.includes(s));
+    if (alan) {
+      harita.set(b, alan);
+      kullanilan.add(alan);
+    }
+  }
+  return satirlar.map((r) => {
+    const o: Record<string, string> = {};
+    for (const [b, v] of Object.entries(r)) {
+      const alan = harita.get(b);
+      if (alan && !(alan in o)) o[alan] = v;
+    }
+    return o;
+  });
+}
+
 /**
  * Excel'den toplu ürün aktarımı. Stok koduna göre: varsa günceller, yoksa ekler.
  * Hatalı satırlar atlanır ve raporlanır; geçerli satırlar kaydedilir.
  */
-export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullanici" | "paket">, satirlar: Record<string, string>[]) {
+export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullanici" | "paket">, hamSatirlar: Record<string, string>[]) {
+  const satirlar = basliklariEsle(hamSatirlar);
+  if (hamSatirlar.length && !satirlar.some((r) => r["Ad"]))
+    throw new KullaniciHatasi(`Ürün adı sütunu bulunamadı. İlk satırda “Ad” (ya da “Ürün Adı”) başlığı olmalı. Dosyadaki başlıklar: ${[...new Set(hamSatirlar.flatMap((r) => Object.keys(r)))].slice(0, 8).join(", ")}`);
   const [b, kdv, kat] = await Promise.all([
     tx.select().from(birimler),
     tx.select().from(kdvOranlari),
@@ -47,7 +102,9 @@ export async function urunleriIceAktar(tx: Tx, k: Pick<Kiraci, "firma" | "kullan
     try {
       const birim = birimBul(r["Birim"] || "ADET");
       if (!birim) throw new Error(`Birim bulunamadı: ${r["Birim"]}`);
-      const kdvOran = r["KDV"] ? Number(String(r["KDV"]).replace("%", "")) : varsayilanKdv?.oran;
+      let kdvOran = r["KDV"] ? Number(String(r["KDV"]).replace("%", "").replace(",", ".")) : varsayilanKdv?.oran;
+      // Yüzde biçimli hücre 0,2 olarak gelebilir
+      if (kdvOran !== undefined && kdvOran > 0 && kdvOran < 1) kdvOran = Math.round(kdvOran * 100);
       const kdvKaydi = kdv.find((x) => x.oran === kdvOran);
       if (!kdvKaydi) throw new Error(`KDV oranı tanımlı değil: ${r["KDV"]}`);
 

@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import type { TabloSutunu } from "./pdf";
+import { KullaniciHatasi } from "./islem";
 
 type Sayfa = { baslik: string; sutunlar: TabloSutunu[]; satirlar: Record<string, unknown>[]; not?: string };
 
@@ -52,10 +53,48 @@ export async function cokluTabloExcel(sayfalar: Sayfa[]): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
+/**
+ * Resim, grafik ve şekiller (drawing) çıkarılmış xlsx. exceljs grafikli/şekilli dosyalarda
+ * "Cannot read properties of undefined (reading 'anchors')" ile çöküyor; veri okumak için çizimlere gerek yok.
+ */
+async function cizimsiz(dosya: ArrayBuffer): Promise<ArrayBuffer> {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(dosya);
+  for (const ad of Object.keys(zip.files)) {
+    if (/^xl\/(drawings|charts|media)\//.test(ad)) zip.remove(ad);
+    else if (/^xl\/worksheets\/_rels\/.+\.rels$/.test(ad)) {
+      const xml = await zip.file(ad)!.async("string");
+      zip.file(ad, xml.replace(/<Relationship\b[^>]*Type="[^"]*\/(drawing|vmlDrawing|image|chart)"[^>]*\/>/g, ""));
+    } else if (/^xl\/worksheets\/[^/]+\.xml$/.test(ad)) {
+      const xml = await zip.file(ad)!.async("string");
+      zip.file(ad, xml.replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture)\b[^>]*\/>/g, ""));
+    } else if (ad === "[Content_Types].xml") {
+      const xml = await zip.file(ad)!.async("string");
+      zip.file(ad, xml.replace(/<Override\b[^>]*PartName="\/xl\/(drawings|charts)\/[^"]*"[^>]*\/>/g, ""));
+    }
+  }
+  return zip.generateAsync({ type: "arraybuffer" });
+}
+
 /** Excel dosyasındaki ilk sayfayı başlık satırına göre nesne dizisine çevirir */
 export async function excelOku(dosya: ArrayBuffer, enFazla = 10_000): Promise<Record<string, string>[]> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(dosya);
+  try {
+    await wb.xlsx.load(dosya);
+  } catch {
+    // Grafik/resim içeren dosyalar: çizimleri ayıklayıp yeniden dene
+    let temiz: ArrayBuffer;
+    try {
+      temiz = await cizimsiz(dosya);
+    } catch {
+      throw new KullaniciHatasi("Dosya okunamadı. Excel'de açıp “Farklı kaydet → Excel Çalışma Kitabı (.xlsx)” ile kaydedip tekrar deneyin.");
+    }
+    try {
+      await wb.xlsx.load(temiz);
+    } catch {
+      throw new KullaniciHatasi("Dosya okunamadı. Excel'de açıp “Farklı kaydet → Excel Çalışma Kitabı (.xlsx)” ile kaydedip tekrar deneyin.");
+    }
+  }
   const ws = wb.worksheets[0];
   if (!ws) return [];
   const basliklar: string[] = [];
