@@ -85,6 +85,13 @@
       "when": 1796146467491,
       "tag": "0011_pazaryeri_listeleme",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796147551974,
+      "tag": "0012_yeni_pazaryerleri",
+      "breakpoints": true
     }
   ]
 }
