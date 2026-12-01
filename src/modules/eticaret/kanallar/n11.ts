@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { bekle, ekOku, jsonIstek, parcala, pencereler, sayi, tlKurus, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
+import { agactaAra, yapraklar } from "../listeleme";
+import { bekle, ekOku, jsonIstek, KanalHatasi, parcala, pencereler, sayi, tlKurus, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
 
 /** N11 REST API (api.n11.com). Kimlik: appkey + appsecret başlıkları. */
 const KOK = "https://api.n11.com";
@@ -157,5 +158,77 @@ export const n11Kanali: Kanal = {
         await bekle(200);
       }
     }
+  },
+  listeleme: {
+    ekAlanlar: [{ ad: "teslimatSablonu", etiket: "N11 teslimat şablonu adı", ipucu: "N11 panelindeki kargo/teslimat şablonunuzun adı" }],
+    async kategoriAra(k, aranan) {
+      return agactaAra("n11", async () => {
+        const { veri } = await istek<{ categories?: { id: number; name: string; subCategories?: unknown[] }[] } | { id: number; name: string; subCategories?: unknown[] }[]>(k, "/cdn/categories");
+        return yapraklar((Array.isArray(veri) ? veri : (veri.categories ?? [])) as never);
+      }, aranan);
+    },
+    async ozellikler(k, kategoriId) {
+      const { veri } = await istek<{
+        categoryAttributes?: { attributeId: number; attributeName: string; isMandatory?: boolean; isVariant?: boolean; isCustomValue?: boolean; isMultipleSelect?: boolean; attributeValues?: { id: number; value: string }[] }[];
+      }>(k, `/cdn/category/${encodeURIComponent(kategoriId)}/attribute`);
+      return (veri.categoryAttributes ?? []).map((a) => ({
+        id: String(a.attributeId),
+        ad: a.attributeName,
+        zorunlu: !!a.isMandatory,
+        serbest: !!a.isCustomValue,
+        coklu: !!a.isMultipleSelect,
+        varyant: !!a.isVariant,
+        degerler: (a.attributeValues ?? []).map((d) => ({ id: String(d.id), ad: d.value })),
+      }));
+    },
+    async ozellikDegerleri(k, kategoriId, ozellikId) {
+      const o = (await this.ozellikler(k, kategoriId)).find((x) => x.id === ozellikId);
+      return o?.degerler ?? [];
+    },
+    async gonder(k, girdiler) {
+      const { veri } = await istek<{ id?: number; status?: string; reasons?: string[] }>(k, "/ms/product/tasks/product-create", {
+        method: "POST",
+        govde: {
+          payload: {
+            integrator: "SwipeVerse ERP",
+            skus: girdiler.map((g) => ({
+              title: g.baslik.slice(0, 200),
+              description: g.aciklama,
+              categoryId: Number(g.kategoriId),
+              currencyType: "TL",
+              productMainId: g.anaKod,
+              preparingDay: g.hazirlikGun,
+              shipmentTemplate: g.ek?.teslimatSablonu ?? "",
+              maxPurchaseQuantity: null,
+              stockCode: g.stokKodu,
+              catalogId: null,
+              barcode: g.barkod,
+              quantity: Math.max(0, Math.floor(g.stok)),
+              images: g.gorseller.slice(0, 8).map((url, i) => ({ url, order: i + 1 })),
+              // N11'de marka da kategori özelliklerinden biridir
+              attributes: g.ozellikler.map((o) => ({ id: Number(o.id), valueId: o.degerId ? Number(o.degerId) : null, customValue: o.degerId ? null : (o.deger ?? null) })),
+              salePrice: g.satisFiyatiTl,
+              listPrice: Math.max(g.listeFiyatiTl, g.satisFiyatiTl),
+              vatRate: g.kdvOrani,
+            })),
+          },
+        },
+      });
+      if (!veri.id) throw new KanalHatasi(`N11 ürün görevini almadı${veri.reasons?.length ? `: ${veri.reasons.join("; ").slice(0, 200)}` : ""}.`);
+      return String(veri.id);
+    },
+    async durum(k, takipId) {
+      const { veri } = await istek<{ status?: string; skus?: { content?: { itemCode?: string; status?: string; reasons?: string[]; sku?: { barcode?: string } }[] } }>(
+        k,
+        "/ms/product/task-details/page-query",
+        { method: "POST", govde: { taskId: Number(takipId), pageable: { page: 0, size: 1000 } } },
+      );
+      const satirlar = (veri.skus?.content ?? []).map((x) => ({
+        barkod: x.sku?.barcode ?? x.itemCode ?? "",
+        durum: (x.status === "SUCCESS" ? "basarili" : x.status === "FAIL" || x.status === "FAILED" ? "hata" : "bekliyor") as "basarili" | "hata" | "bekliyor",
+        hata: x.reasons?.length ? x.reasons.join("; ").slice(0, 500) : null,
+      }));
+      return { bitti: veri.status === "PROCESSED" || (satirlar.length > 0 && satirlar.every((x) => x.durum !== "bekliyor")), satirlar };
+    },
   },
 };

@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
-import { basicAuth, bekle, jsonIstek, parcala, pencereler, sayi, tlKurus, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
+import { sade } from "@/lib/iller";
+import { agactaAra } from "../listeleme";
+import { basicAuth, bekle, jsonIstek, KanalHatasi, parcala, pencereler, sayi, tlKurus, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
 
 /**
  * Hepsiburada Pazaryeri. Listeleme: listing-external (yol küçük harf "merchantid"), siparişler: oms-external.
@@ -8,6 +10,7 @@ import { basicAuth, bekle, jsonIstek, parcala, pencereler, sayi, tlKurus, type K
  */
 const LISTELEME = "https://listing-external.hepsiburada.com";
 const SIPARIS = "https://oms-external.hepsiburada.com";
+const URUN = "https://mpop.hepsiburada.com";
 
 function istek<T>(k: Kimlik, url: string, init: { method?: string; govde?: unknown } = {}) {
   return jsonIstek<T>("Hepsiburada", url, {
@@ -170,5 +173,113 @@ export const hepsiburadaKanali: Kanal = {
       }
       yield hepsiburadaSiparisleri(kalemler);
     }
+  },
+  listeleme: {
+    async kategoriAra(k, aranan) {
+      return agactaAra("hepsiburada", async () => {
+        const liste: { id: string; yol: string; arama: string }[] = [];
+        for (let sayfa = 0; sayfa < 40; sayfa++) {
+          const { veri } = await istek<{ data?: { categoryId: number; name: string; paths?: string[]; leaf?: boolean }[]; totalPages?: number; last?: boolean }>(
+            k,
+            `${URUN}/product/api/categories/get-all-categories?leaf=true&status=ACTIVE&available=true&page=${sayfa}&size=2000`,
+          );
+          for (const c of veri.data ?? []) {
+            const yol = [...(c.paths ?? []).filter((p) => p !== c.name), c.name].join(" > ");
+            liste.push({ id: String(c.categoryId), yol, arama: sade(yol.replace(/>/g, " ")) });
+          }
+          if (!veri.data?.length || veri.last || (veri.totalPages !== undefined && sayfa + 1 >= veri.totalPages)) break;
+        }
+        return liste;
+      }, aranan);
+    },
+    async ozellikler(k, kategoriId) {
+      type HbOzellik = { id: string; name: string; mandatory?: boolean; type?: string; multiValue?: boolean };
+      const { veri } = await istek<{ data?: { baseAttributes?: HbOzellik[]; attributes?: HbOzellik[]; variantAttributes?: HbOzellik[] } }>(
+        k,
+        `${URUN}/product/api/categories/${encodeURIComponent(kategoriId)}/attributes`,
+      );
+      // Temel alanları (ad, açıklama, fiyat, stok, görsel, marka…) ERP kendisi doldurur
+      const OTOMATIK = new Set(["merchantSku", "VaryantGroupID", "Barcode", "UrunAdi", "UrunAciklamasi", "Marka", "kg", "tax_vat_rate", "price", "stock", "Image1", "Image2", "Image3", "Image4", "Image5", "Video1"]);
+      const donustur = (a: HbOzellik, varyant: boolean) => ({
+        id: a.id,
+        ad: a.name,
+        zorunlu: !!a.mandatory,
+        serbest: a.type !== "enum",
+        coklu: !!a.multiValue,
+        varyant,
+      });
+      return [
+        ...(veri.data?.baseAttributes ?? []).filter((a) => !OTOMATIK.has(a.id)).map((a) => donustur(a, false)),
+        ...(veri.data?.attributes ?? []).map((a) => donustur(a, false)),
+        ...(veri.data?.variantAttributes ?? []).map((a) => donustur(a, true)),
+      ];
+    },
+    async ozellikDegerleri(k, kategoriId, ozellikId) {
+      const sonuc: { id: string; ad: string }[] = [];
+      for (let sayfa = 0; sayfa < 20; sayfa++) {
+        const { veri } = await istek<{ data?: { id?: string | number; value: string }[]; last?: boolean }>(
+          k,
+          `${URUN}/product/api/categories/${encodeURIComponent(kategoriId)}/attribute/${encodeURIComponent(ozellikId)}/values?page=${sayfa}&size=1000`,
+        );
+        // Hepsiburada değerleri metin olarak bekler
+        sonuc.push(...(veri.data ?? []).map((d) => ({ id: d.value, ad: d.value })));
+        if (!veri.data?.length || veri.last !== false) break;
+      }
+      return sonuc;
+    },
+    async gonder(k, girdiler) {
+      const urunler = girdiler.map((g) => ({
+        categoryId: Number(g.kategoriId),
+        merchant: k.merchantId,
+        attributes: {
+          merchantSku: g.stokKodu,
+          VaryantGroupID: g.anaKod,
+          Barcode: g.barkod,
+          UrunAdi: g.baslik.slice(0, 200),
+          UrunAciklamasi: g.aciklama,
+          Marka: g.markaAdi ?? "",
+          GarantiSuresi: 24,
+          kg: String(Math.max(1, Math.round(g.desi))),
+          tax_vat_rate: String(g.kdvOrani),
+          price: g.satisFiyatiTl.toFixed(2).replace(".", ","),
+          stock: String(Math.max(0, Math.floor(g.stok))),
+          ...Object.fromEntries(g.gorseller.slice(0, 5).map((u, i) => [`Image${i + 1}`, u])),
+          ...Object.fromEntries(g.ozellikler.map((o) => [o.id, o.deger ?? o.degerId ?? ""])),
+        },
+      }));
+      const form = new FormData();
+      form.set("file", new Blob([JSON.stringify(urunler)], { type: "application/json" }), "urunler.json");
+      let r: Response;
+      try {
+        r = await fetch(`${URUN}/product/api/products/import`, {
+          method: "POST",
+          headers: { Authorization: basicAuth(k.kullanici || k.merchantId!, k.sifre!), "User-Agent": k.userAgent!, Accept: "application/json" },
+          body: form,
+          redirect: "error",
+          signal: AbortSignal.timeout(60_000),
+        });
+      } catch {
+        throw new KanalHatasi("Hepsiburada ürün servisine bağlanılamadı.");
+      }
+      const v = (await r.json().catch(() => ({}))) as { success?: boolean; message?: string; data?: { trackingId?: string } };
+      if (!r.ok || !v.data?.trackingId) throw new KanalHatasi(`Hepsiburada ürünleri almadı (${v.message ?? r.status}).`, r.status);
+      return v.data.trackingId;
+    },
+    async durum(k, takipId) {
+      const { veri } = await istek<{ data?: { merchantSku?: string; barcode?: string; productStatus?: string; validationResults?: { attributeName?: string; message?: string }[] }[] }>(
+        k,
+        `${URUN}/product/api/products/status/${encodeURIComponent(takipId)}`,
+      );
+      const satirlar = (veri.data ?? []).map((x) => {
+        const hatalar = (x.validationResults ?? []).map((h) => [h.attributeName, h.message].filter(Boolean).join(": "));
+        const durum = String(x.productStatus ?? "").toUpperCase();
+        return {
+          barkod: x.barcode ?? x.merchantSku ?? "",
+          durum: (hatalar.length || /REJECT|FAIL|ERROR|HATA/.test(durum) ? "hata" : /WAIT|PENDING|BEKLE|PROCESS/.test(durum) || !durum ? "bekliyor" : "basarili") as "basarili" | "hata" | "bekliyor",
+          hata: hatalar.join("; ").slice(0, 500) || null,
+        };
+      });
+      return { bitti: satirlar.length > 0 && satirlar.every((x) => x.durum !== "bekliyor"), satirlar };
+    },
   },
 };

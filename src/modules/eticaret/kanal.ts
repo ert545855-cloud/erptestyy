@@ -1,5 +1,6 @@
 import "server-only";
 import type { z } from "zod";
+import type { Listeleyici } from "./listeleme";
 
 /**
  * SATIŞ KANALI SÖZLEŞMESİ
@@ -121,6 +122,8 @@ export interface Kanal {
   /** Kanalın gerçek hakediş kayıtları (komisyon, satıcıya ödenecek tutar, ödeme tarihi). Yoksa ayarlardan tahmin edilir. */
   hakedisler?(k: Kimlik, ayarlar: KanalAyarlari, baslangic: Date, bitis: Date): AsyncGenerator<Hakedis[]>;
   siparisSayfalari(k: Kimlik, ayarlar: KanalAyarlari, baslangic: Date): AsyncGenerator<OrtakSiparis[]>;
+  /** Pazaryerinde yeni ürün oluşturma (kategori, özellik, marka) */
+  listeleme?: Listeleyici;
 }
 
 /* ------------------------------ HTTP yardımcısı ------------------------------ */

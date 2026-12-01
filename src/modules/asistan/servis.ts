@@ -25,7 +25,7 @@ type Icerik =
   | { type: "text"; text: string }
   | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
   | { type: "tool_result"; tool_use_id: string; content: string; is_error?: boolean }
-  | { type: "image"; source: { type: "base64"; media_type: string; data: string } }
+  | { type: "image"; source: { type: "base64"; media_type: string; data: string } | { type: "url"; url: string } }
   | { type: "document"; source: { type: "base64"; media_type: "application/pdf"; data: string } };
 export type Mesaj = { role: "user" | "assistant"; content: string | Icerik[] };
 type Arac = { name: string; description: string; input_schema: Record<string, unknown> };
@@ -442,3 +442,82 @@ export async function okunandanTaslak(tx: Tx, k: B, o: z.output<typeof okunanSem
 
 export const asistanAcik = () => !!env().ANTHROPIC_API_KEY;
 export const firmaAdiGetir = async (tx: Tx, id: string) => (await tx.select({ ad: firmalar.ad }).from(firmalar).where(eq(firmalar.id, id)))[0]?.ad ?? "";
+
+/* ============================== Pazaryeri ürün içeriği ============================== */
+
+export type IcerikOzelligi = { id: string; ad: string; zorunlu: boolean; secenekler?: string[] };
+
+/**
+ * Pazaryeri ürün kartı için başlık, açıklama ve kategori özellik değerleri önerir. Ürün görseli varsa
+ * Claude'a gösterilir. Seçenekli özelliklerde yalnız listedeki değerlerden biri kabul edilir.
+ */
+export async function urunIcerigiOner(
+  vt: Vt,
+  firmaId: string,
+  g: { ad: string; aciklama?: string | null; marka?: string | null; kategori: string; pazaryeri: string; gorselUrl?: string | null; ozellikler: IcerikOzelligi[] },
+): Promise<{ baslik: string; aciklama: string; ozellikler: Record<string, string> }> {
+  await vt((tx) => kotaKontrol(tx, firmaId));
+  const ozellikMetni = g.ozellikler
+    .slice(0, 40)
+    .map((o) => `- ${o.ad}${o.zorunlu ? " (zorunlu)" : ""}${o.secenekler?.length ? `: şunlardan biri → ${o.secenekler.slice(0, 80).join(" | ")}` : ": serbest metin"}`)
+    .join("\n");
+  const icerik: Icerik[] = [];
+  if (g.gorselUrl && /^https:\/\//.test(g.gorselUrl)) icerik.push({ type: "image", source: { type: "url", url: g.gorselUrl } });
+  icerik.push({
+    type: "text",
+    text: [
+      `Pazaryeri: ${g.pazaryeri}. Kategori: ${g.kategori}.`,
+      `Ürün adı (ERP): ${g.ad}`,
+      g.marka ? `Marka: ${g.marka}` : "",
+      g.aciklama ? `Mevcut açıklama: ${g.aciklama.slice(0, 1500)}` : "",
+      "Doldurulacak kategori özellikleri:",
+      ozellikMetni || "(yok)",
+      "urun_icerigi aracıyla yanıtla.",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  });
+  const r = await claude({
+    system: [
+      "Türk pazaryerleri (Trendyol, Hepsiburada, N11) için ürün içeriği yazarsın.",
+      "Başlık: 100 karakteri geçmez; marka + ürün tipi + ayırt edici özellik; BÜYÜK HARF, emoji, 'en ucuz', 'kampanya' gibi ifadeler yok.",
+      "Açıklama: 3-6 kısa paragraf ya da madde; yalnız bilinen ya da görselde görülen özellikler; sağlık/garanti iddiası yok; HTML yok.",
+      "Özellikler: emin olmadığın değeri boş bırak; seçenekli özellikte listedeki yazımı aynen kullan.",
+    ].join("\n"),
+    mesajlar: [{ role: "user", content: icerik }],
+    araclar: [
+      {
+        name: "urun_icerigi",
+        description: "Pazaryeri ürün kartı içeriği",
+        input_schema: {
+          type: "object",
+          properties: {
+            baslik: { type: "string" },
+            aciklama: { type: "string" },
+            ozellikler: { type: "object", description: "Özellik adı → değer", additionalProperties: { type: "string" } },
+          },
+          required: ["baslik", "aciklama"],
+        },
+      },
+    ],
+    zorunluArac: "urun_icerigi",
+    enFazlaToken: 2500,
+  });
+  await vt((tx) => tokenYaz(tx, firmaId, r.girdi, r.cikti));
+  const cagri = r.icerik.find((x): x is Extract<Icerik, { type: "tool_use" }> => x.type === "tool_use");
+  const v = z
+    .object({ baslik: z.string().max(300), aciklama: z.string().max(30_000), ozellikler: z.record(z.string(), z.string()).optional().default({}) })
+    .safeParse(cagri?.input);
+  if (!v.success) throw new KullaniciHatasi("İçerik önerisi alınamadı; tekrar deneyin.");
+  // Seçenekli özelliklerde listede olmayan değerleri at
+  const temiz: Record<string, string> = {};
+  for (const o of g.ozellikler) {
+    const d = v.data.ozellikler[o.ad]?.trim();
+    if (!d) continue;
+    if (o.secenekler?.length) {
+      const bul = o.secenekler.find((s) => s.toLocaleLowerCase("tr-TR") === d.toLocaleLowerCase("tr-TR"));
+      if (bul) temiz[o.ad] = bul;
+    } else temiz[o.ad] = d.slice(0, 200);
+  }
+  return { baslik: v.data.baslik.slice(0, 100).trim(), aciklama: v.data.aciklama.trim(), ozellikler: temiz };
+}

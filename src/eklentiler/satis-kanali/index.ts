@@ -2,6 +2,7 @@ import { kiraciIslemi } from "@/db";
 import { epostaKuyrugaEkle } from "@/modules/eposta/servis";
 import { eq, sql } from "drizzle-orm";
 import { eticaretMagazalari } from "@/db/schema";
+import { listelemeDurumlariniYenile } from "@/modules/eticaret/listeleme-servis";
 import { degisenUrunler, hakedisleriAl, hataYaz, kimlikSakla, magazaGetir, siparisleriAl, stokGonder, type Vt } from "@/modules/eticaret/cekirdek";
 import type { Kanal } from "@/modules/eticaret/kanal";
 import { KANALLAR } from "@/modules/eticaret/kanallar";
@@ -71,6 +72,14 @@ export function kanalEklentisi(kanal: Kanal): EklentiTanimi {
           );
         } catch (e) {
           hatalar.push(`Hakedişler alınamadı: ${(e as Error).message}`);
+        }
+      }
+      // Pazaryerine gönderilen yeni ürünlerin onay durumu
+      if (kanal.listeleme) {
+        try {
+          await listelemeDurumlariniYenile(b.vt, m, kanal);
+        } catch (e) {
+          hatalar.push(`Ürün gönderim durumu alınamadı: ${(e as Error).message}`);
         }
       }
       await kimlikSakla(b.vt, m).catch(() => undefined);

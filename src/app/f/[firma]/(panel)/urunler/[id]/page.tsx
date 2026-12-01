@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Tags } from "lucide-react";
+import { Tags, Store } from "lucide-react";
 import { kiraciGetir, kiraciOku, izinVar, sayfaIzni } from "@/modules/kiraci/baglam";
 import { stokBakiyeleri, stokHareketleriListesi, tanimlar, urunGetir } from "@/modules/stok/servis";
 import {
@@ -56,6 +56,11 @@ export default async function UrunDetay({ params }: { params: Promise<{ firma: s
         <DugmeBaglanti href={`/api/pdf/etiket?firma=${firma}&id=${id}&adet=12`} tur="cerceve" boyut="kucuk" prefetch={false}>
           <Tags /> Etiket
         </DugmeBaglanti>
+        {duzenler && (
+          <DugmeBaglanti href={`${k.taban}/urunler/${id}/pazaryeri`} tur="cerceve" boyut="kucuk">
+            <Store /> Pazaryerinde yayınla
+          </DugmeBaglanti>
+        )}
         {izinVar(k, "stok", "sil") && !k.saltOkunur && (
           <OnayliIslem eylem={urunSilEylemi} onayMetni="Ürün silinsin mi? (Geçmiş hareketler korunur)" tur="tehlike" gizliAlanlar={{ id, taban: k.taban }}>
             Sil

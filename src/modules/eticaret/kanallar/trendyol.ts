@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { basicAuth, bekle, ekOku, jsonIstek, parcala, pencereler, sayi, tlKurus, type Hakedis, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
+import { agactaAra, yapraklar } from "../listeleme";
+import { basicAuth, bekle, ekOku, jsonIstek, KanalHatasi, parcala, pencereler, sayi, tlKurus, type Hakedis, type Kanal, type Kimlik, type OrtakSiparis, type UrunAdayi } from "../kanal";
 
 /**
  * Trendyol Pazaryeri (apigw.trendyol.com/integration). Kimlik: Satıcı ID + API Key + API Secret (Basic).
@@ -8,10 +9,16 @@ import { basicAuth, bekle, ekOku, jsonIstek, parcala, pencereler, sayi, tlKurus,
  */
 const KOK = "https://apigw.trendyol.com/integration";
 
-function istek<T>(k: Kimlik, yol: string, init: { method?: string; govde?: unknown } = {}) {
+function istek<T>(k: Kimlik, yol: string, init: { method?: string; govde?: unknown; magaza?: boolean } = {}) {
   return jsonIstek<T>("Trendyol", `${KOK}/${yol}`, {
-    ...init,
-    headers: { Authorization: basicAuth(k.apiKey!, k.apiSecret!), "User-Agent": `${k.saticiId} - SelfIntegration` },
+    method: init.method,
+    govde: init.govde,
+    headers: {
+      Authorization: basicAuth(k.apiKey!, k.apiSecret!),
+      "User-Agent": `${k.saticiId} - SelfIntegration`,
+      // Ürün v2 servisleri vitrin kodu ister (Türkiye: TR)
+      ...(init.magaza ? { storeFrontCode: "TR" } : {}),
+    },
   });
 }
 
@@ -232,5 +239,83 @@ export const trendyolKanali: Kanal = {
         await bekle(250);
       }
     }
+  },
+  listeleme: {
+    async kategoriAra(k, aranan) {
+      return agactaAra("trendyol", async () => {
+        const { veri } = await istek<{ categories: { id: number; name: string; subCategories?: unknown[] }[] }>(k, "product/product-categories");
+        return yapraklar(veri.categories as never);
+      }, aranan);
+    },
+    async ozellikler(k, kategoriId) {
+      const { veri } = await istek<{
+        categoryAttributes: { attribute: { id: number; name: string }; required: boolean; allowCustom: boolean; varianter?: boolean; allowMultipleAttributeValues?: boolean; attributeValues?: { id: number; name: string }[] }[];
+      }>(k, `product/categories/${encodeURIComponent(kategoriId)}/attributes`, { magaza: true });
+      return veri.categoryAttributes.map((a) => ({
+        id: String(a.attribute.id),
+        ad: a.attribute.name,
+        zorunlu: a.required,
+        serbest: a.allowCustom,
+        coklu: !!a.allowMultipleAttributeValues,
+        varyant: !!a.varianter,
+        degerler: a.attributeValues?.length ? a.attributeValues.map((d) => ({ id: String(d.id), ad: d.name })) : undefined,
+      }));
+    },
+    async ozellikDegerleri(k, kategoriId, ozellikId) {
+      const sonuc: { id: string; ad: string }[] = [];
+      for (let sayfa = 0; sayfa < 20; sayfa++) {
+        const { veri } = await istek<{ totalPages: number; content: { attributeValueId: number; attributeValueName: string }[] }>(
+          k,
+          `product/categories/${encodeURIComponent(kategoriId)}/attributes/${encodeURIComponent(ozellikId)}/values?page=${sayfa}&size=1000`,
+          { magaza: true },
+        );
+        sonuc.push(...veri.content.map((d) => ({ id: String(d.attributeValueId), ad: d.attributeValueName })));
+        if (sayfa + 1 >= veri.totalPages) break;
+      }
+      return sonuc;
+    },
+    async markaAra(k, aranan) {
+      const { veri } = await istek<{ id: number; name: string }[]>(k, `product/brands/by-name?name=${encodeURIComponent(aranan)}`);
+      return (Array.isArray(veri) ? veri : []).slice(0, 30).map((m) => ({ id: String(m.id), ad: m.name }));
+    },
+    async gonder(k, girdiler) {
+      const { veri } = await istek<{ batchRequestId: string }>(k, `product/sellers/${k.saticiId}/v2/products`, {
+        method: "POST",
+        magaza: true,
+        govde: {
+          items: girdiler.map((g) => ({
+            barcode: g.barkod.slice(0, 40),
+            title: g.baslik.slice(0, 100),
+            productMainId: g.anaKod.slice(0, 40),
+            brandId: Number(g.markaId),
+            categoryId: Number(g.kategoriId),
+            quantity: Math.max(0, Math.floor(g.stok)),
+            stockCode: g.stokKodu.slice(0, 100),
+            dimensionalWeight: g.desi,
+            description: g.aciklama.slice(0, 30_000),
+            listPrice: Math.max(g.listeFiyatiTl, g.satisFiyatiTl),
+            salePrice: g.satisFiyatiTl,
+            vatRate: g.kdvOrani,
+            deliveryOption: { deliveryDuration: g.hazirlikGun },
+            images: g.gorseller.slice(0, 8).map((url) => ({ url })),
+            attributes: g.ozellikler.map((o) => (o.degerId ? { attributeId: Number(o.id), attributeValueId: Number(o.degerId) } : { attributeId: Number(o.id), customAttributeValue: o.deger ?? "" })),
+          })),
+        },
+      });
+      if (!veri.batchRequestId) throw new KanalHatasi("Trendyol ürün isteğini kuyruğa almadı.");
+      return veri.batchRequestId;
+    },
+    async durum(k, takipId) {
+      const { veri } = await istek<{ status?: string; items?: { status: string; failureReasons?: string[]; requestItem?: { barcode?: string; product?: { barcode?: string } } }[] }>(
+        k,
+        `product/sellers/${k.saticiId}/products/batch-requests/${encodeURIComponent(takipId)}`,
+      );
+      const satirlar = (veri.items ?? []).map((x) => ({
+        barkod: x.requestItem?.barcode ?? x.requestItem?.product?.barcode ?? "",
+        durum: (x.status === "SUCCESS" ? "basarili" : x.status === "FAILED" ? "hata" : "bekliyor") as "basarili" | "hata" | "bekliyor",
+        hata: x.failureReasons?.length ? x.failureReasons.join("; ").slice(0, 500) : null,
+      }));
+      return { bitti: veri.status === "COMPLETED" || (satirlar.length > 0 && satirlar.every((x) => x.durum !== "bekliyor")), satirlar };
+    },
   },
 };

@@ -393,3 +393,39 @@ export const yedekler = erp.table(
   },
   (t) => [index("yedekler_firma_idx").on(t.firmaId, t.createdAt)],
 );
+
+/* ======================================================================
+ * Pazaryerinde ürün oluşturma (listeleme): ERP ürünü → Trendyol/Hepsiburada/N11 ürün kartı
+ * ====================================================================== */
+export type ListelemeOzelligi = { id: string; ad: string; degerId?: string | null; deger?: string | null };
+
+export const pazaryeriListeleri = erp.table(
+  "pazaryeri_listeleri",
+  {
+    id: id(),
+    firmaId: uuid("firma_id")
+      .notNull()
+      .references(() => firmalar.id, { onDelete: "cascade" }),
+    magazaId: uuid("magaza_id")
+      .notNull()
+      .references(() => eticaretMagazalari.id, { onDelete: "cascade" }),
+    urunId: uuid("urun_id")
+      .notNull()
+      .references(() => urunler.id, { onDelete: "cascade" }),
+    kategoriId: text("kategori_id").notNull(),
+    kategoriAdi: text("kategori_adi"),
+    markaId: text("marka_id"),
+    markaAdi: text("marka_adi"),
+    baslik: text("baslik").notNull(),
+    aciklama: text("aciklama").notNull(),
+    ozellikler: jsonb("ozellikler").$type<ListelemeOzelligi[]>().notNull().default([]),
+    ek: jsonb("ek").$type<Record<string, string>>().notNull().default({}),
+    /** taslak | gonderildi | yayinda | hata */
+    durum: text("durum").notNull().default("taslak"),
+    takipId: text("takip_id"),
+    hata: text("hata"),
+    gonderildiAt: timestamp("gonderildi_at", { withTimezone: true }),
+    ...zamanDamgalari,
+  },
+  (t) => [uniqueIndex("pazaryeri_listeleri_uq").on(t.magazaId, t.urunId), index("pazaryeri_listeleri_bekleyen_idx").on(t.magazaId).where(sql`${t.durum} = 'gonderildi'`)],
+);
