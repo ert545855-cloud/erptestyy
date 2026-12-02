@@ -1,0 +1,105 @@
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/onest/index.css";
+
+/*
+ * Tanıtım sitesi kimliği: İznik çinisinden gelen mürekkep laciverti, çini turkuazı ve safran.
+ * Yalnız (site) sayfalarında geçerli; panel kendi temasını kullanır.
+ */
+.site {
+  --murekkep: #1c1f4a;
+  --murekkep-2: #2b2f66;
+  --turkuaz: #0e7c72;
+  --turkuaz-acik: #5cc8bb;
+  --safran: #f2a93b;
+  --gul: #d9475c;
+  --porselen: #f6f7fb;
+
+  --background: #ffffff;
+  --foreground: var(--murekkep);
+  --card: #ffffff;
+  --card-foreground: var(--murekkep);
+  --primary: var(--turkuaz);
+  --primary-foreground: #ffffff;
+  --ring: var(--turkuaz);
+  --muted: var(--porselen);
+  --muted-foreground: #5b5f86;
+  --border: #e3e5f0;
+  --input: #d6d9e8;
+  --accent: #eef0f8;
+  --accent-foreground: var(--murekkep);
+
+  font-family: "Onest Variable", var(--font-govde);
+  font-feature-settings: "ss01";
+}
+
+.dark .site {
+  --background: #12142f;
+  --foreground: #eef0fb;
+  --card: #1a1d42;
+  --card-foreground: #eef0fb;
+  --primary: var(--turkuaz-acik);
+  --primary-foreground: #0c1f1d;
+  --ring: var(--turkuaz-acik);
+  --muted: #191c40;
+  --muted-foreground: #a9acd0;
+  --border: #2b2f5c;
+  --input: #363a6b;
+  --accent: #23275a;
+  --accent-foreground: #eef0fb;
+  --porselen: #171a3d;
+}
+
+.site .baslik {
+  font-family: "Bricolage Grotesque Variable", "Onest Variable", sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Çini deseni: sekiz köşeli yıldız ızgarası */
+.cini {
+  background-color: var(--murekkep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%235cc8bb' stroke-opacity='.28' stroke-width='1.2'%3E%3Cpath d='M28 8l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/%3E%3Crect x='19' y='19' width='18' height='18' transform='rotate(45 28 28)'/%3E%3C/g%3E%3Ccircle cx='0' cy='0' r='3' fill='%23f2a93b' fill-opacity='.55'/%3E%3Ccircle cx='56' cy='0' r='3' fill='%23f2a93b' fill-opacity='.55'/%3E%3Ccircle cx='0' cy='56' r='3' fill='%23f2a93b' fill-opacity='.55'/%3E%3Ccircle cx='56' cy='56' r='3' fill='%23f2a93b' fill-opacity='.55'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+/* Ana sayfa sahnesi: tek seferlik giriş animasyonu */
+@media (prefers-reduced-motion: no-preference) {
+  .sahne-tarayici {
+    animation: sahne-belir 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .sahne-telefon {
+    animation: sahne-yuksel 800ms 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .sahne-bildirim {
+    animation: sahne-patla 450ms 1150ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .sahne-adim {
+    animation: sahne-belir 400ms both;
+    animation-delay: calc(1500ms + var(--i, 0) * 260ms);
+  }
+}
+
+@keyframes sahne-belir {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes sahne-yuksel {
+  from {
+    opacity: 0;
+    transform: translateY(60px) rotate(4deg);
+  }
+}
+@keyframes sahne-patla {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.site :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

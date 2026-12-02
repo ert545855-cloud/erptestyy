@@ -1,31 +1,51 @@
 import type { Metadata } from "next";
 import { env } from "@/lib/env";
-import { Kart } from "@/components/ui";
+import { Kupa, Vazo } from "../gorseller";
 import { KayitFormu } from "./kayit-formu";
 
-export const metadata: Metadata = { title: "Kayıt ol" };
+export const metadata: Metadata = { title: "Mağazanı kur" };
 export const dynamic = "force-dynamic";
 
-export default function KayitSayfasi() {
+const ADIMLAR = [
+  { b: "Hesabını aç", m: "Firma adresin, deponun ve kasan hazırlanır." },
+  { b: "Paketini seç", m: "Kartla öde; yıllıkta iki ay bizden." },
+  { b: "Kullanacaklarını işaretle", m: "Satış sitesi, pazaryerleri, arıza takibi… Gerisi menüde görünmez." },
+];
+
+export default async function KayitSayfasi({ searchParams }: { searchParams: Promise<{ magaza?: string }> }) {
   const e = env();
+  const { magaza } = await searchParams;
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 lg:grid-cols-2">
-      <div className="hidden lg:block">
-        <h1 className="text-3xl font-bold">Hesabınızı oluşturun</h1>
-        <p className="mt-3 text-muted-foreground">
-          Kayıt olduğunuz anda firmanız için ayrı bir adres, varsayılan depo, KDV oranları (%1, %10, %20), birimler ve kasa
-          otomatik hazırlanır. Ardından paketinizi seçip ödemeyi yaparsınız; sonra işinize uygun özellikleri seçerek
-          sistemi kendinize göre kurarsınız (mağaza, e-ticaret, AVM/tesis arıza takibi…).
-        </p>
-        <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
-          <li>• Verileriniz yalnızca sizin firmanıza aittir; başka firmalar göremez.</li>
-          <li>• Dilediğiniz an tüm verinizi Excel olarak dışa aktarabilirsiniz.</li>
-          <li>• Muhasebeciniz tek hesapla birden çok firmaya erişebilir.</li>
-        </ul>
+    <div className="grid min-h-[calc(100dvh-4rem)] lg:grid-cols-[1fr_1.1fr]">
+      <aside className="cini relative overflow-hidden px-6 py-10 text-white sm:px-10 lg:py-16">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#1c1f4a] via-[#1c1f4a]/85 to-transparent" />
+        <div className="relative max-w-md">
+          <h1 className="baslik text-4xl font-extrabold leading-tight sm:text-5xl">Mağazanı birkaç dakikada kur</h1>
+          <ol className="mt-8 hidden space-y-5 sm:block">
+            {ADIMLAR.map((a, i) => (
+              <li key={a.b} className="flex gap-4">
+                <span className="baslik grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color:var(--safran)] font-bold text-[#1c1f4a]">{i + 1}</span>
+                <div>
+                  <p className="font-semibold">{a.b}</p>
+                  <p className="text-sm text-white/70">{a.m}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-10 hidden max-w-sm text-sm text-white/70 lg:block">
+            Verilerin yalnız sana aittir, diğer firmalar göremez. İstediğin an tamamını Excel olarak indirebilirsin.
+          </p>
+        </div>
+        <div className="pointer-events-none absolute -bottom-8 right-4 hidden items-end gap-2 lg:flex">
+          <Kupa className="h-32 w-32" />
+          <Vazo acik className="h-48 w-48" />
+        </div>
+      </aside>
+      <div className="flex justify-center px-4 py-10 sm:px-8 lg:py-16">
+        <div className="w-full max-w-lg">
+          <KayitFormu kokAlan={e.ROOT_DOMAIN} yolModu={e.TENANT_MODE !== "subdomain"} baslangicAdi={magaza?.slice(0, 60)} />
+        </div>
       </div>
-      <Kart className="p-6">
-        <KayitFormu kokAlan={e.ROOT_DOMAIN} yolModu={e.TENANT_MODE !== "subdomain"} />
-      </Kart>
     </div>
   );
 }
