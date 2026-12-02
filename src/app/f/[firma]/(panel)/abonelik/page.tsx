@@ -12,6 +12,7 @@ import { iptalEylemi } from "./eylemler";
 export const metadata = { title: "Abonelik" };
 
 const DURUM: Record<string, { ad: string; tur: "basari" | "uyari" | "tehlike" | "gri" | "varsayilan" }> = {
+  odeme_bekliyor: { ad: "Ödeme bekleniyor", tur: "uyari" },
   deneme: { ad: "Deneme", tur: "varsayilan" },
   aktif: { ad: "Aktif", tur: "basari" },
   gecikmede: { ad: "Ödeme gecikti", tur: "uyari" },
@@ -47,6 +48,12 @@ export default async function Abonelik({
       {s.modul && (
         <Uyari tur="uyari" className="mb-4">
           &quot;{MODULLER[s.modul as keyof typeof MODULLER] ?? s.modul}&quot; modülü mevcut paketinizde yok. Kullanmak için paketinizi yükseltin.
+        </Uyari>
+      )}
+      {k.odemeBekliyor && (
+        <Uyari tur="bilgi" className="mb-4">
+          Hesabınız oluşturuldu. Aşağıdan paketinizi seçip ödemeyi tamamlayın; ardından işinize uygun özellikleri seçerek sistemi kuracaksınız.
+          {!duzenler && " Ödemeyi firma sahibi yapabilir."}
         </Uyari>
       )}
       {s.sonuc === "basarili" && <Uyari tur="basari" className="mb-4">Ödemeniz alındı, aboneliğiniz aktif. Teşekkürler!</Uyari>}

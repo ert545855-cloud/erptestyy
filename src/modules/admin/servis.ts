@@ -121,8 +121,16 @@ export async function denemeUzat(adminId: string, firmaId: string, gun: number) 
   }, adminId);
 }
 
+/** Paketi değiştirir; ödeme bekleyen firmayı (havale vb. ile ödeyen) aktif eder */
 export async function paketAta(adminId: string, firmaId: string, paketId: string) {
-  await sistemIslemi((tx) => tx.update(abonelikler).set({ paketId }).where(eq(abonelikler.firmaId, firmaId)), adminId);
+  await sistemIslemi(
+    (tx) =>
+      tx
+        .update(abonelikler)
+        .set({ paketId, durum: sql`CASE WHEN ${abonelikler.durum} = 'odeme_bekliyor' THEN 'aktif'::erp.abonelik_durumu ELSE ${abonelikler.durum} END` })
+        .where(eq(abonelikler.firmaId, firmaId)),
+    adminId,
+  );
 }
 
 /** Destek için görüntüleme modu: erişim kaydı oluşturur (1 saat), çerez ile etkinleşir */

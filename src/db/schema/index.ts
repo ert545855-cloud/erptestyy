@@ -5,3 +5,4 @@ export * from "./cari";
 export * from "./satis";
 export * from "./kasa";
 export * from "./entegrasyon";
+export * from "./ariza";

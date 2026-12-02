@@ -65,15 +65,19 @@ d("kiracı izolasyonu (RLS)", () => {
       birim: await tx.select().from(s.birimler),
       rol: await tx.select().from(s.roller),
       ab: await tx.select().from(s.abonelikler),
+      ayar: await tx.select().from(s.firmaAyarlari),
       kvkk: await tx.select().from(s.kvkkOnaylari),
       eposta: await tx.select().from(s.epostaKuyrugu),
     }));
     expect(r.depo).toHaveLength(1);
     expect(r.kdv.map((k) => k.oran).sort((x, y) => x - y)).toEqual([1, 10, 20]);
     expect(r.birim.map((b) => b.kisaltma).sort()).toEqual(["ADET", "KG", "LT", "M", "PK"]);
-    expect(r.rol.map((x) => x.kod).sort()).toEqual(["muhasebe", "personel", "sahip", "yonetici"]);
-    expect(r.ab[0]?.durum).toBe("deneme");
-    expect(r.ab[0]!.denemeBitis!.getTime() - Date.now()).toBeGreaterThan(13 * 86_400_000);
+    expect(r.rol.map((x) => x.kod).sort()).toEqual(["muhasebe", "personel", "sahip", "teknisyen", "yonetici"]);
+    // Deneme yok: faturalandırma açıksa ödeme beklenir; kurulum sihirbazı henüz tamamlanmadı
+    expect(r.ab[0]?.durum).toBe(process.env.BILLING_ENABLED === "false" ? "aktif" : "odeme_bekliyor");
+    expect(r.ab[0]?.denemeBitis).toBeNull();
+    expect(r.ayar[0]?.kurulumTamamAt).toBeNull();
+    expect(r.ayar[0]?.moduller).toBeNull();
     expect(r.kvkk).toHaveLength(2);
     expect(r.eposta[0]?.sablon).toBe("hos_geldin");
   });

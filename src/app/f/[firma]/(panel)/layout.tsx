@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { KANAL_KODLARI } from "@/modules/eticaret/kodlar";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { and, count, eq, isNull, or } from "drizzle-orm";
 import { bildirimler } from "@/db/schema";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
@@ -21,6 +23,12 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   const { firma } = await params;
   const k = await kiraciGetir(firma);
 
+  // Akış: kayıt → paket seçimi ve ödeme → kurulum sihirbazı (modül seçimi) → panel
+  const tamYol = (await headers()).get("x-pathname") ?? "/";
+  const yol = k.taban && tamYol.startsWith(k.taban) ? tamYol.slice(k.taban.length) || "/" : tamYol;
+  if (k.odemeBekliyor && !yol.startsWith("/abonelik") && !k.adminGoruntuleme) redirect(`${k.taban}/abonelik`);
+  if (!k.odemeBekliyor && !k.kurulumTamam && !k.adminGoruntuleme) redirect(`${k.taban}/kurulum`);
+
   const okunmamis = await kiraciOku(k, async (tx) => {
     const [r] = await tx
       .select({ n: count() })
@@ -30,7 +38,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   });
 
   const ogeler: MenuOgesi[] = [{ etiket: "Ana sayfa", yol: "/", ikon: "panel" }];
-  if (izinVar(k, "satis", "olustur")) ogeler.push({ etiket: "Hızlı satış", yol: "/pos", ikon: "pos" });
+  if (izinVar(k, "satis", "olustur") && izinVar(k, "stok")) ogeler.push({ etiket: "Hızlı satış", yol: "/pos", ikon: "pos" });
   if (izinVar(k, "stok")) {
     ogeler.push({ etiket: "Ürünler", yol: "/urunler", ikon: "urunler" });
     ogeler.push({ etiket: "Stok hareketleri", yol: "/stok", ikon: "stok" });
@@ -39,6 +47,10 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   if (izinVar(k, "satis")) {
     ogeler.push({ etiket: "Satış belgeleri", yol: "/belgeler/satis", ikon: "satis" });
     ogeler.push({ etiket: "Alış belgeleri", yol: "/belgeler/alis", ikon: "alis" });
+  }
+  if (izinVar(k, "ariza")) {
+    ogeler.push({ etiket: "Arıza ve iş emirleri", yol: "/ariza", ikon: "ariza" });
+    ogeler.push({ etiket: "Bakım planları", yol: "/ariza/bakim", ikon: "bakim" });
   }
   if (izinVar(k, "kasa")) ogeler.push({ etiket: "Kasa ve banka", yol: "/kasa", ikon: "kasa" });
   if (izinVar(k, "raporlar")) {
@@ -55,9 +67,17 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   if (izinVar(k, "ayarlar") || izinVar(k, "kullanicilar")) ogeler.push({ etiket: "Ayarlar", yol: "/ayarlar", ikon: "ayarlar" });
   if (izinVar(k, "abonelik")) ogeler.push({ etiket: "Abonelik", yol: "/abonelik", ikon: "abonelik" });
   if (superAdminMi({ eposta: k.kullanici.eposta, superAdmin: k.kullanici.superAdmin })) ogeler.push({ etiket: "Süper admin", yol: adminAdresi(), ikon: "admin", mutlak: true });
+  // Ödeme yapılana kadar yalnız abonelik
+  if (k.odemeBekliyor) ogeler.splice(0, ogeler.length, ...ogeler.filter((o) => o.ikon === "abonelik" || o.ikon === "admin"));
 
   let bant: React.ReactNode = null;
-  if (k.adminGoruntuleme) {
+  if (k.odemeBekliyor) {
+    bant = (
+      <div className="border-b bg-primary/10 px-4 py-2 text-center text-sm">
+        Hoş geldiniz! Sistemi kullanmaya başlamak için paketinizi seçip ödemeyi tamamlayın; ardından kullanacağınız özellikleri seçeceksiniz.
+      </div>
+    );
+  } else if (k.adminGoruntuleme) {
     bant = <div className="bg-warning px-4 py-2 text-center text-sm font-medium text-black">Destek görüntüleme modu — salt okunur, tüm erişimler kayıt altında.</div>;
   } else if (k.saltOkunur) {
     bant = (
@@ -83,12 +103,14 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   }
 
   const hizli: { etiket: string; yol: string }[] = [];
+  if (izinVar(k, "ariza", "olustur")) hizli.push({ etiket: "Yeni arıza kaydı", yol: "/ariza/yeni" });
   if (izinVar(k, "satis", "olustur")) {
     hizli.push({ etiket: "Yeni satış faturası", yol: "/belgeler/yeni?yon=satis&tur=fatura" });
     hizli.push({ etiket: "Yeni alış faturası", yol: "/belgeler/yeni?yon=alis&tur=fatura" });
   }
   if (izinVar(k, "stok", "olustur")) hizli.push({ etiket: "Yeni ürün", yol: "/urunler/yeni" });
   if (izinVar(k, "cari", "olustur")) hizli.push({ etiket: "Yeni cari", yol: "/cariler/yeni" });
+  if (k.odemeBekliyor) hizli.length = 0;
 
   return (
     <>

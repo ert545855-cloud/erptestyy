@@ -43,6 +43,12 @@ export type Kiraci = {
   izinler: Set<IzinAnahtari>;
   paket: { kod: string; ad: string; moduller: string[]; kullaniciLimiti: number | null; urunLimiti: number | null; depoLimiti: number | null };
   abonelik: { durum: string; denemeBitis: Date | null; ekSureBitis: Date | null } | null;
+  /** Kurulumda seçilen modüller; null = paketteki hepsi */
+  firmaModulleri: Set<string> | null;
+  /** Kurulum sihirbazı tamamlandı mı */
+  kurulumTamam: boolean;
+  /** Kayıt olmuş, ilk ödeme yapılmamış: yalnız abonelik sayfası açık */
+  odemeBekliyor: boolean;
   tema: FirmaTemasi;
   aktifEklentiler: Set<string>;
   saltOkunur: boolean;
@@ -77,6 +83,8 @@ export const firmaBul = cache(async (slug: string) => {
         durum: firmalar.durum,
         logoUrl: firmalar.logoUrl,
         tema: firmaAyarlari.tema,
+        moduller: firmaAyarlari.moduller,
+        kurulumTamamAt: firmaAyarlari.kurulumTamamAt,
       })
       .from(firmalar)
       .leftJoin(firmaAyarlari, eq(firmaAyarlari.firmaId, firmalar.id))
@@ -175,8 +183,10 @@ export const kiraciGetir = cache(async (slug: string): Promise<Kiraci> => {
   const faturalandirma = env().BILLING_ENABLED;
   // Deneme süresi dolmuş ve ödeme yoksa → salt okunur
   const denemeBitti = faturalandirma && ab?.durum === "deneme" && ab.denemeBitis !== null && ab.denemeBitis < new Date();
+  const odemeBekliyor = faturalandirma && ab?.durum === "odeme_bekliyor";
   const saltOkunur =
     adminGoruntuleme ||
+    odemeBekliyor ||
     firma.durum === "salt_okunur" ||
     (faturalandirma && (ab?.durum === "salt_okunur" || ab?.durum === "iptal")) ||
     denemeBitti;
@@ -187,7 +197,7 @@ export const kiraciGetir = cache(async (slug: string): Promise<Kiraci> => {
       : izinSatirlari.map((i) => `${i.modul}:${i.eylem}` as IzinAnahtari),
   );
   if (adminGoruntuleme) {
-    for (const m of ["stok", "cari", "satis", "kasa", "raporlar", "eklentiler", "ayarlar", "kullanicilar", "abonelik"] as Modul[]) {
+    for (const m of ["stok", "cari", "satis", "kasa", "raporlar", "ariza", "eklentiler", "ayarlar", "kullanicilar", "abonelik"] as Modul[]) {
       izinler.add(`${m}:goruntule`);
     }
   }
@@ -207,9 +217,12 @@ export const kiraciGetir = cache(async (slug: string): Promise<Kiraci> => {
           depoLimiti: ab?.depoLimiti ?? 1,
         }
       : // Kendi sunucusunda (faturalandırma kapalı): her şey açık, limitsiz
-        { kod: "isletme", ad: "Sınırsız", moduller: ["stok", "cari", "satis", "kasa", "raporlar", "eklentiler", "coklu_depo"], kullaniciLimiti: null, urunLimiti: null, depoLimiti: null },
+        { kod: "isletme", ad: "Sınırsız", moduller: ["stok", "cari", "satis", "kasa", "raporlar", "ariza", "eklentiler", "coklu_depo"], kullaniciLimiti: null, urunLimiti: null, depoLimiti: null },
     abonelik:
       faturalandirma && ab ? { durum: denemeBitti ? "salt_okunur" : ab.durum, denemeBitis: ab.denemeBitis, ekSureBitis: ab.ekSureBitis } : null,
+    firmaModulleri: firma.moduller ? new Set(firma.moduller) : null,
+    kurulumTamam: !!firma.kurulumTamamAt,
+    odemeBekliyor,
     tema: firma.tema ?? {},
     aktifEklentiler: new Set(eklentiSatirlari.map((e) => e.kod)),
     saltOkunur,
@@ -227,9 +240,15 @@ export const kiraciGetir = cache(async (slug: string): Promise<Kiraci> => {
 });
 
 /** Paket bu modülü içeriyor mu? */
-export function modulAcik(k: Kiraci, modul: Modul): boolean {
+export function paketteVar(k: Pick<Kiraci, "paket">, modul: Modul): boolean {
   if (PAKETTEN_BAGIMSIZ.includes(modul)) return true;
   return k.paket.moduller.includes(modul);
+}
+
+/** Modül paketinde var ve firma kurulumda bu modülü seçmiş mi? */
+export function modulAcik(k: Pick<Kiraci, "paket" | "firmaModulleri">, modul: Modul): boolean {
+  if (!paketteVar(k, modul)) return false;
+  return PAKETTEN_BAGIMSIZ.includes(modul) || !k.firmaModulleri || k.firmaModulleri.has(modul);
 }
 
 export function izinVar(k: Kiraci, modul: Modul, eylem: Eylem = "goruntule"): boolean {
@@ -238,13 +257,15 @@ export function izinVar(k: Kiraci, modul: Modul, eylem: Eylem = "goruntule"): bo
 
 /** Sayfalarda: izin yoksa yetkisiz sayfasına yönlendirir */
 export function sayfaIzni(k: Kiraci, modul: Modul, eylem: Eylem = "goruntule") {
-  if (!modulAcik(k, modul)) redirect(`${k.taban}/abonelik?modul=${modul}`);
+  if (!paketteVar(k, modul)) redirect(`${k.taban}/abonelik?modul=${modul}`);
+  if (!modulAcik(k, modul)) redirect(`${k.taban}/ayarlar/moduller?modul=${modul}`);
   if (!k.izinler.has(`${modul}:${eylem}`)) redirect(`${k.taban}/yetkisiz`);
 }
 
 /** Server action'larda: izin + salt okunur kontrolü, hata fırlatır */
 export function islemIzni(k: Kiraci, modul: Modul, eylem: Eylem) {
-  if (!modulAcik(k, modul)) throw new YetkiHatasi("Bu modül paketinizde yer almıyor.");
+  if (!paketteVar(k, modul)) throw new YetkiHatasi("Bu modül paketinizde yer almıyor.");
+  if (!modulAcik(k, modul)) throw new YetkiHatasi("Bu modül firmanızda kapalı. Ayarlar → Modüller'den açabilirsiniz.");
   if (!k.izinler.has(`${modul}:${eylem}`)) throw new YetkiHatasi();
   if (eylem !== "goruntule" && eylem !== "disa_aktar" && k.saltOkunur) throw new SaltOkunurHatasi();
 }

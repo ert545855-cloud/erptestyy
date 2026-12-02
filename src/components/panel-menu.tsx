@@ -26,8 +26,7 @@ import {
   Globe,
   Store,
   ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+  Sparkles, Wrench, CalendarClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { TemaDugmesi } from "./istemci";
@@ -53,6 +52,8 @@ const IKONLAR = {
   hazirlik: PackageCheck,
   asistan: Sparkles,
   admin: ShieldCheck,
+  ariza: Wrench,
+  bakim: CalendarClock,
 } as const;
 
 /** mutlak: yol firma tabanına eklenmez (ör. süper admin paneli) */

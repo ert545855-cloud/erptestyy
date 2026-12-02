@@ -114,7 +114,7 @@ export function KayitFormu({ kokAlan, yolModu }: { kokAlan: string; yolModu: boo
       </label>
       <Dugme type="submit" className="w-full" boyut="buyuk" disabled={bekliyor}>
         {bekliyor && <Loader2 className="animate-spin" />}
-        {bekliyor ? "Hesabınız kuruluyor…" : "Ücretsiz denemeyi başlat"}
+        {bekliyor ? "Hesabınız kuruluyor…" : "Hesabı oluştur"}
       </Dugme>
       <p className="text-center text-sm text-muted-foreground">
         Zaten hesabınız var mı? <Link href="/giris" className="text-primary">Giriş yapın</Link>

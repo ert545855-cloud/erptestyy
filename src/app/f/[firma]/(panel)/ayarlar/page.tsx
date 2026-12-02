@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { Palette, Users, ShieldCheck, Mail, FileLock2, History, ChevronRight, Calculator, Handshake } from "lucide-react";
+import { Palette, Users, ShieldCheck, Mail, FileLock2, History, ChevronRight, Calculator, Handshake, LayoutGrid } from "lucide-react";
 import { firmalar } from "@/db/schema";
 import { kiraciGetir, kiraciOku, izinVar, sayfaIzni } from "@/modules/kiraci/baglam";
 import { Kart, KartAdi, KartBaslik, KartIcerik, SayfaBasligi } from "@/components/ui";
@@ -14,6 +14,7 @@ export default async function Ayarlar({ params }: { params: Promise<{ firma: str
   const [f] = await kiraciOku(k, (tx) => tx.select().from(firmalar).where(eq(firmalar.id, k.firma.id)));
   const t = k.taban;
   const bolumler = [
+    { yol: "/ayarlar/moduller", ad: "Modüller", aciklama: "Kullandığınız özellikleri açıp kapatın", ikon: LayoutGrid, izin: izinVar(k, "ayarlar") },
     { yol: "/ayarlar/tema", ad: "Tema ve görünüm", aciklama: "Renk, logo, yazı tipi, köşe yuvarlaklığı", ikon: Palette, izin: izinVar(k, "ayarlar") },
     { yol: "/ayarlar/kullanicilar", ad: "Kullanıcılar", aciklama: "Davet, rol atama, pasifleştirme", ikon: Users, izin: izinVar(k, "kullanicilar") },
     { yol: "/ayarlar/musavir", ad: "Mali müşavir", aciklama: "Müşavirinizi ücretsiz davet edin, ay sonu paketi", ikon: Calculator, izin: izinVar(k, "kullanicilar") },

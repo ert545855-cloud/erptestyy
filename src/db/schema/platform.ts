@@ -133,8 +133,16 @@ export const firmaAyarlari = erp.table("firma_ayarlari", {
     .default({}),
   varsayilanDepoId: uuid("varsayilan_depo_id"),
   smtp: jsonb("smtp").$type<FirmaSmtp | null>(),
+  /** Firmanın kullandığı modüller (kurulum sihirbazında seçilir); null = paketteki tüm modüller */
+  moduller: text("moduller").array(),
+  /** Kurulum sihirbazı tamamlandı mı; null iken panel yerine sihirbaz açılır */
+  kurulumTamamAt: timestamp("kurulum_tamam_at", { withTimezone: true }),
+  /** Arıza modülü: öncelik başına SLA (çözüm hedefi, saat) */
+  arizaAyarlari: jsonb("ariza_ayarlari").$type<ArizaAyarlari>().notNull().default({}),
   ...zamanDamgalari,
 });
+
+export type ArizaAyarlari = { sla?: Partial<Record<"dusuk" | "normal" | "yuksek" | "acil", number>> };
 
 export type FirmaTemasi = {
   hazirTema?: string;
@@ -197,6 +205,8 @@ export const paketler = erp.table("paketler", {
 });
 
 export const abonelikDurumu = erp.enum("abonelik_durumu", [
+  /** Kayıt oldu, ilk ödeme yapılmadı: yalnız abonelik sayfası açık */
+  "odeme_bekliyor",
   "deneme",
   "aktif",
   "gecikmede",

@@ -12,6 +12,7 @@ export default async function Pos({ params }: { params: Promise<{ firma: string 
   const { firma } = await params;
   const k = await kiraciGetir(firma);
   sayfaIzni(k, "satis", "olustur");
+  sayfaIzni(k, "stok");
   const v = await kiraciOku(k, async (tx) => ({
     hesaplar: await hesapListesi(tx),
     t: await tanimlar(tx),

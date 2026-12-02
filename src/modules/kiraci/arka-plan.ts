@@ -41,7 +41,7 @@ export async function arkaPlanKiracisi(
     kullanici: { id: u?.id ?? (null as unknown as string), ad: u?.ad ?? "Otomatik", eposta: u?.eposta ?? "", superAdmin: false },
     // baglam.ts ile aynı kural: faturalandırma kapalıysa her şey açık
     paket: !env().BILLING_ENABLED
-      ? { kod: "isletme", ad: "Sınırsız", moduller: ["stok", "cari", "satis", "kasa", "raporlar", "eklentiler", "coklu_depo"], kullaniciLimiti: null, urunLimiti: null, depoLimiti: null }
+      ? { kod: "isletme", ad: "Sınırsız", moduller: ["stok", "cari", "satis", "kasa", "raporlar", "ariza", "eklentiler", "coklu_depo"], kullaniciLimiti: null, urunLimiti: null, depoLimiti: null }
       : p ?? { kod: "baslangic", ad: "Başlangıç", moduller: ["stok", "cari"], kullaniciLimiti: 1, urunLimiti: 500, depoLimiti: 1 },
   };
 }

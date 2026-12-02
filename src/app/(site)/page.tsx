@@ -28,7 +28,7 @@ export default async function AnaSayfa() {
     <>
       <section className="mx-auto max-w-6xl px-4 py-20 text-center">
         <p className="mb-3 inline-block rounded-full border px-3 py-1 text-xs text-muted-foreground">
-          14 gün ücretsiz · Kredi kartı gerekmez
+          İhtiyacınız olan modülleri seçin, gerisi görünmesin
         </p>
         <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
           İşletmenizin stoğu, carisi ve satışı <span className="text-primary">tek ekranda</span>
@@ -78,7 +78,7 @@ export default async function AnaSayfa() {
                   ))}
                 </ul>
                 <DugmeBaglanti href="/kayit" className="mt-6 w-full" tur={p.kod === "pro" ? "ana" : "cerceve"}>
-                  Denemeye başla
+                  Başla
                 </DugmeBaglanti>
               </Kart>
             ))}

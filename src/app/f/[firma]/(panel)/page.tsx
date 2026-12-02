@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { AlarmClock, ArrowDownLeft, ArrowUpRight, Landmark, PackageX, ReceiptText, TrendingUp } from "lucide-react";
+import { AlarmClock, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PackageX, ReceiptText, TrendingUp, UserCheck, Wrench } from "lucide-react";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
 import { anaSayfaOzeti } from "@/modules/raporlar/servis";
+import { arizaListesi, arizaOzeti } from "@/modules/ariza/servis";
+import { OncelikRozet, SlaYazisi } from "./ariza/ortak";
 import { CiroGrafigi } from "@/components/ciro-grafigi";
 import { CamSekmeler, type Sekme } from "@/components/cam-sekmeler";
 import {
@@ -35,7 +37,14 @@ function BosDurum({ children }: { children: React.ReactNode }) {
 export default async function AnaSayfa({ params }: { params: Promise<{ firma: string }> }) {
   const k = await kiraciGetir((await params).firma);
   const raporGorur = izinVar(k, "raporlar");
-  const o = await kiraciOku(k, (tx) => anaSayfaOzeti(tx));
+  const arizaGorur = izinVar(k, "ariza");
+  const [o, ao, acikArizalar] = await kiraciOku(k, (tx) =>
+    Promise.all([
+      anaSayfaOzeti(tx),
+      arizaGorur ? arizaOzeti(tx, k.kullanici.id) : null,
+      arizaGorur ? arizaListesi(tx, k.kullanici.id, { sayfa: 1 }).then((l) => l.satirlar.slice(0, 8)) : [],
+    ]),
+  );
   const t = k.taban;
 
   const gecenAy = o.aylikCiro.at(-2)?.ciro ?? 0;
@@ -46,6 +55,28 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
   // Alt bölüm sekmeleri: kullanıcının görebildiği modüllere göre
   const sekmeler: Sekme[] = [];
   const icerikler: Record<string, React.ReactNode> = {};
+  if (arizaGorur) {
+    sekmeler.push({ anahtar: "ariza", etiket: "Açık arızalar" });
+    icerikler.ariza =
+      acikArizalar.length === 0 ? (
+        <BosDurum>Açık arıza ya da bakım iş emri yok.</BosDurum>
+      ) : (
+        <ul className="divide-y">
+          {acikArizalar.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+              <Link href={`${t}/ariza/${a.id}`} className="min-w-0">
+                <span className="block truncate text-sm font-medium hover:underline">{a.baslik}</span>
+                <span className="block text-xs text-muted-foreground">{a.no}{a.konum ? ` · ${a.konum}` : ""}{a.atanan ? ` · ${a.atanan}` : " · atanmadı"}</span>
+              </Link>
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <OncelikRozet o={a.oncelik} />
+                <SlaYazisi hedef={a.slaHedefAt} durum={a.durum} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
+  }
   if (izinVar(k, "satis")) {
     sekmeler.push({ anahtar: "belgeler", etiket: "Son belgeler" });
     icerikler.belgeler =
@@ -142,7 +173,8 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
   return (
     <>
       <SayfaBasligi baslik={`Merhaba, ${k.kullanici.ad.split(" ")[0]}`} aciklama={`${k.firma.ad} · ${tarihYazi(new Date())}`}>
-        {izinVar(k, "satis", "olustur") && <DugmeBaglanti href={`${t}/pos`}>Hızlı satış</DugmeBaglanti>}
+        {izinVar(k, "ariza", "olustur") && <DugmeBaglanti href={`${t}/ariza/yeni`}>Yeni arıza kaydı</DugmeBaglanti>}
+        {izinVar(k, "satis", "olustur") && izinVar(k, "stok") && <DugmeBaglanti href={`${t}/pos`} tur={izinVar(k, "ariza", "olustur") ? "cerceve" : "ana"}>Hızlı satış</DugmeBaglanti>}
         {izinVar(k, "stok", "olustur") && (
           <DugmeBaglanti href={`${t}/urunler/yeni`} tur="cerceve">
             Ürün ekle
@@ -150,15 +182,26 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
         )}
       </SayfaBasligi>
 
+      {ao && (
+        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Istatistik ikon={Wrench} etiket="Açık arıza / iş emri" deger={String(ao.acik)} alt={`${ao.atanmamis} atanmamış`} href={`${t}/ariza`} />
+          <Istatistik ikon={AlarmClock} etiket="Süresi aşılan" deger={String(ao.slaAsan)} alt="Hedef çözüm süresi geçti" href={`${t}/ariza`} />
+          <Istatistik ikon={UserCheck} etiket="Bana atanan" deger={String(ao.bana)} href={`${t}/ariza?atanan=ben`} />
+          <Istatistik ikon={CalendarClock} etiket="Bugünkü bakım" deger={String(ao.bugunBakim)} alt={`Bu ay ${ao.buAyCozulen} kayıt çözüldü`} href={`${t}/ariza?tur=bakim`} />
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Istatistik
-          ikon={ReceiptText}
-          etiket="Bugünkü satış"
-          deger={tl(o.gunlukSatisKurus)}
-          alt={`${o.gunlukSatisAdedi} fatura`}
-          href={izinVar(k, "satis") ? `${t}/belgeler/satis` : undefined}
-        />
-        {raporGorur && (
+        {izinVar(k, "satis") && (
+          <Istatistik
+            ikon={ReceiptText}
+            etiket="Bugünkü satış"
+            deger={tl(o.gunlukSatisKurus)}
+            alt={`${o.gunlukSatisAdedi} fatura`}
+            href={`${t}/belgeler/satis`}
+          />
+        )}
+        {raporGorur && izinVar(k, "satis") && (
           <Istatistik ikon={TrendingUp} etiket="Bu ay ciro (KDV hariç)" deger={tl(o.buAyCiroKurus)} alt="Onaylı satış faturaları" href={`${t}/raporlar`} />
         )}
         {izinVar(k, "cari") && (
@@ -175,7 +218,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
         )}
       </div>
 
-      {raporGorur && (
+      {raporGorur && izinVar(k, "satis") && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <Kart className="lg:col-span-2">
             <KartBaslik className="flex flex-row flex-wrap items-start justify-between gap-3">

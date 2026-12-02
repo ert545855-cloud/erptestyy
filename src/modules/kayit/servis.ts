@@ -114,11 +114,11 @@ export async function firmaKur(g: KayitGirdisi, meta: { ip: string | null }) {
     ]);
     await tx.insert(kasaHesaplari).values({ firmaId, tip: "kasa", ad: "Merkez Kasa" });
 
-    // 6) 14 günlük deneme (deneme süresince Pro paketin tüm modülleri açık)
+    // 6) Abonelik: deneme yok. Firma ilk ödemeyi yapana kadar yalnız abonelik sayfasını görür, ödemeden sonra
+    //    kurulum sihirbazında kullanacağı modülleri seçer. Faturalandırma kapalı kurulumda doğrudan aktif.
     const [pro] = await tx.select({ id: paketler.id }).from(paketler).where(eq(paketler.kod, "pro")).limit(1);
     if (!pro) throw new Error("Paketler tanımlı değil — migration'ları çalıştırın");
-    const denemeBitis = new Date(Date.now() + DENEME_GUN * 86_400_000);
-    await tx.insert(abonelikler).values({ firmaId, paketId: pro.id, durum: "deneme", denemeBitis });
+    await tx.insert(abonelikler).values({ firmaId, paketId: pro.id, durum: env().BILLING_ENABLED ? "odeme_bekliyor" : "aktif" });
 
     // 7) Varsayılan açık eklentiler
     const acik = await tx.select({ kod: eklentiler.kod }).from(eklentiler).where(eq(eklentiler.varsayilanAcik, true));
