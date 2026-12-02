@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!w?.subscriptionReferenceCode || !w.iyziEventType) {
     return NextResponse.json({ hata: "Eksik alan" }, { status: 400 });
   }
-  const gecerli = webhookImzasiDogru(w, req.headers.get("x-iyz-signature-v3"));
+  const gecerli = await webhookImzasiDogru(w, req.headers.get("x-iyz-signature-v3"));
   const sonuc = await webhookIsle(w, gecerli);
   if (sonuc.durum === "imza_gecersiz") return NextResponse.json({ hata: "İmza geçersiz" }, { status: 401 });
   return NextResponse.json({ ok: true, durum: sonuc.durum });

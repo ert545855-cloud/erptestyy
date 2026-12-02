@@ -99,6 +99,13 @@
       "when": 1796208151516,
       "tag": "0013_ariza_moduller",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796248700612,
+      "tag": "0014_platform_ayarlari",
+      "breakpoints": true
     }
   ]
 }

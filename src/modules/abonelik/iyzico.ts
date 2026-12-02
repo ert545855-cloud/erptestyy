@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
+import { platformAyari } from "@/modules/platform/ayarlar";
 
 /**
  * iyzico Abonelik (Subscription) API istemcisi — IYZWSv2 kimlik doğrulama.
@@ -17,10 +18,19 @@ export class IyzicoHatasi extends Error {
   }
 }
 
-function anahtarlar() {
+/** Platform iyzico anahtarları: süper admin panelindeki ayar ortam değişkenlerinin önüne geçer */
+export async function platformIyzico(): Promise<{ api: string; gizli: string; taban: string; isyeri: string } | null> {
+  const p = await platformAyari("iyzico");
+  if (p) return { api: p.apiKey, gizli: p.secretKey, taban: p.canli ? "https://api.iyzipay.com" : "https://sandbox-api.iyzipay.com", isyeri: p.merchantId };
   const e = env();
-  if (!e.IYZICO_API_KEY || !e.IYZICO_SECRET_KEY) throw new IyzicoHatasi("Ödeme altyapısı yapılandırılmamış (IYZICO_API_KEY / IYZICO_SECRET_KEY)");
-  return { api: e.IYZICO_API_KEY, gizli: e.IYZICO_SECRET_KEY, taban: e.IYZICO_BASE_URL };
+  if (!e.IYZICO_API_KEY || !e.IYZICO_SECRET_KEY) return null;
+  return { api: e.IYZICO_API_KEY, gizli: e.IYZICO_SECRET_KEY, taban: e.IYZICO_BASE_URL, isyeri: e.IYZICO_MERCHANT_ID ?? "" };
+}
+
+async function anahtarlar() {
+  const a = await platformIyzico();
+  if (!a) throw new IyzicoHatasi("Online ödeme henüz yapılandırılmamış. Lütfen destek ekibiyle iletişime geçin.");
+  return a;
 }
 
 /** IYZWSv2: base64("apiKey:<api>&randomKey:<rnd>&signature:<hex(HMAC_SHA256(rnd + path + body, secret))>") */
@@ -30,7 +40,7 @@ export function yetkiBasligi(api: string, gizli: string, yol: string, govde: str
 }
 
 async function istek<T>(yontem: "GET" | "POST", yol: string, govde?: unknown): Promise<T> {
-  const { api, gizli, taban } = anahtarlar();
+  const { api, gizli, taban } = await anahtarlar();
   const rnd = `${Date.now()}${randomBytes(6).toString("hex")}`;
   const metin = govde === undefined ? "" : JSON.stringify(govde);
   const yanit = await fetch(`${taban}${yol}`, {
@@ -121,13 +131,11 @@ export type IyzicoWebhook = {
  * X-IYZ-SIGNATURE-V3 (abonelik biçimi):
  * hex(HMAC_SHA256(secretKey, merchantId + secretKey + iyziEventType + subscriptionReferenceCode + orderReferenceCode + customerReferenceCode))
  */
-export function webhookImzasiDogru(w: IyzicoWebhook, baslik: string | null): boolean {
-  const e = env();
-  if (!baslik || !e.IYZICO_SECRET_KEY || !e.IYZICO_MERCHANT_ID) return false;
-  const beklenen = createHmac("sha256", e.IYZICO_SECRET_KEY)
-    .update(
-      `${e.IYZICO_MERCHANT_ID}${e.IYZICO_SECRET_KEY}${w.iyziEventType}${w.subscriptionReferenceCode}${w.orderReferenceCode}${w.customerReferenceCode}`,
-    )
+export async function webhookImzasiDogru(w: IyzicoWebhook, baslik: string | null): Promise<boolean> {
+  const k = await platformIyzico();
+  if (!baslik || !k?.gizli || !k.isyeri) return false;
+  const beklenen = createHmac("sha256", k.gizli)
+    .update(`${k.isyeri}${k.gizli}${w.iyziEventType}${w.subscriptionReferenceCode}${w.orderReferenceCode}${w.customerReferenceCode}`)
     .digest("hex");
   const a = Buffer.from(beklenen);
   const b = Buffer.from(baslik.trim().toLowerCase());
