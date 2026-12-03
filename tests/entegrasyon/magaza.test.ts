@@ -40,6 +40,29 @@ describe.skipIf(!testDbVar)("mağaza siparişi", () => {
   afterAll(async () => {
     await db?.end();
   });
+  it("tekrarlı ürün kalemlerini reddeder ve stok değiştirmez", async () => {
+    const istek = {
+      anahtar: crypto.randomUUID(),
+      ad: "Ada Test",
+      email: "ada@example.org",
+      telefon: "05321234567",
+      il: "İzmir",
+      ilce: "Urla",
+      posta_kodu: "35430",
+      adres: "Test Mahallesi 12",
+      yontem: "kapida",
+      sepet: [
+        { id: urun, miktar: 1, fiyat: 18990 },
+        { id: urun, miktar: 1, fiyat: 18990 },
+      ],
+    };
+    const sonuc = await siparisVer(slug, istek);
+    expect(sonuc.ok).toBe(false);
+    const [stok] = await db`select miktar from erp.magaza_urunleri where urun_id=${urun}`;
+    expect(stok?.miktar).toBe(2);
+    expect(await db`select belge_id from erp.magaza_siparisleri`).toHaveLength(0);
+  });
+
   it("eşzamanlı tekrar tek belge ve e-posta üretir, stok aşımını reddeder", async () => {
     const istek = {
       anahtar: crypto.randomUUID(),
