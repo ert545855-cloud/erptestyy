@@ -32,6 +32,7 @@ export function Vitrin({
   const kartGerekli = secili.some((u) => u.tedarik);
   const toplam = secili.reduce((s, u) => s + u.fiyat * sepet[u.id]!, 0);
   function adet(u: Kart, delta: number) {
+    setAnahtar("");
     setSonuc(null);
     setMesaj("");
     setSepet((s) => ({
