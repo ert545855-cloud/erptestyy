@@ -14,7 +14,7 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
   return (
     <div className="sport-login">
       <section className="sport-login-visual" aria-label="Tempo Spor örnek mağazası">
-        <Image src="/spor/flight.webp" alt="" fill priority sizes="(min-width: 900px) 50vw, 100vw" />
+        <Image unoptimized src="/spor/flight.webp" alt="" fill priority sizes="(min-width: 900px) 50vw, 100vw" />
         <div className="sport-login-caption">
           <p className="sport-collection">Tempo <em>Spor</em></p>
           <Link href="/ornek-magaza" className="sport-demo">Örnek mağazayı gez <ArrowUpRight size={17} aria-hidden /></Link>

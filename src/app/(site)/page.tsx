@@ -25,7 +25,7 @@ export default async function AnaSayfa() {
   return (
     <>
       <section className="sport-hero">
-        <Image priority fill sizes="100vw" src="/spor/pace.webp" alt="" className="sport-hero-photo" />
+        <Image unoptimized priority fill sizes="100vw" src="/spor/pace.webp" alt="" className="sport-hero-photo" />
         <div className="sport-hero-inner">
           <div className="pace-mark" aria-hidden="true"><i /><i /><i /></div>
           <h1 className="sport-title"><span>Mağazanı aç.</span><br /><em>Satışa başla.</em></h1>
@@ -54,7 +54,7 @@ export default async function AnaSayfa() {
             <div className="mt-6 flex items-end gap-4">
               {ornekUrunler.map((urun) => (
                 <div key={urun.id} className="min-w-0 flex-1 overflow-hidden rounded-lg bg-card">
-                  <Image src={urun.resim} width={640} height={520} alt={urun.ad} className="aspect-square w-full object-cover" />
+                  <Image unoptimized src={urun.resim} width={640} height={520} alt={urun.ad} className="aspect-square w-full object-cover" />
                 </div>
               ))}
             </div>

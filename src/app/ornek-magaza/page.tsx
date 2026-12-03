@@ -6,7 +6,7 @@ export const metadata = { title: "Örnek mağaza · Tempo Spor" };
 
 export default function OrnekMagaza() {
   const gorseller = Object.fromEntries(ornekUrunler.map(({ id, resim }) => [
-    id, <Image key={id} src={resim} width={640} height={520} alt="" className="h-full w-full object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:scale-105" />,
+    id, <Image unoptimized key={id} src={resim} width={640} height={520} alt="" className="h-full w-full object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:scale-105" />,
   ]));
   return (
     <Vitrin
