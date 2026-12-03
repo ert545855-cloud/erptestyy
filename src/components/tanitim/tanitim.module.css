@@ -292,3 +292,11 @@
 @keyframes bentoScroll{from{transform:translateY(0)}to{transform:translateY(calc(-50% - 6px))}}
 @media(prefers-reduced-motion:reduce){.bentoTrack{animation:none;}}
 @media(max-width:760px){.bentoAuth{grid-template-columns:minmax(0,1fr);padding:10px;gap:0;}.bentoVisual{min-height:190px;max-height:220px;border-radius:20px;}.bentoGallery{inset:-65% -5%;gap:8px;}.bentoTrack{gap:8px;}.bentoPhoto{border-radius:12px;}.bentoCaption{padding:1rem;}.bentoCaption h2{font-size:1.8rem;margin:.35rem 0;}.bentoCaption h2 br{display:none;}.bentoCaption p{font-size:.75rem;}.bentoCaption span{font-size:.55rem;}.bentoContent{padding:1.5rem 1rem;gap:1.5rem;}.bentoFooter{justify-content:center;}}
+
+.bentoTrack{gap:0;animation-duration:30s;}
+.bentoSet{display:flex;flex-direction:column;gap:12px;padding-bottom:12px;flex:none;}
+.bentoLogo{aspect-ratio:1.45;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;color:#fff;box-shadow:inset 0 1px 0 #ffffff35;}
+.bentoLogo strong{font-size:clamp(1.6rem,3.5vw,3.5rem);font-weight:800;letter-spacing:-.08em;line-height:1;}
+.bentoLogo span{font-size:clamp(.65rem,1.1vw,1rem);font-weight:650;}
+@keyframes bentoScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+@media(max-width:760px){.bentoSet{gap:8px;padding-bottom:8px;}.bentoLogo{border-radius:12px;}}
