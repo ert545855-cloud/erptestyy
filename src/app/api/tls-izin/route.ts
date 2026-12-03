@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   }
   const alt = alan.slice(0, -(kok.length + 1));
   const var_ = await sistemIslemi((tx) =>
-    tx.select({ id: firmalar.id }).from(firmalar).where(sql`lower(${firmalar.altAlanAdi}) = ${alt}`).limit(1),
+    tx.select({ id: firmalar.id }).from(firmalar).where(sql`lower(${firmalar.altAlanAdi}) = ${alt} and durum = 'aktif' and deleted_at is null`).limit(1),
   );
   return var_.length ? new NextResponse("ok") : new NextResponse("hayır", { status: 403 });
 }
