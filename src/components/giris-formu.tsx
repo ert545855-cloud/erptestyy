@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Building2, ChevronRight } from "lucide-react";
+import { Loader2, Building2, ChevronRight, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Alan, Dugme, Girdi, Uyari } from "@/components/ui";
 
@@ -26,6 +26,7 @@ export function GirisFormu({
   firmalariGetir?: () => Promise<{ girisli: boolean; firmalar: FirmaOgesi[]; admin: string | null }>;
   sifreSifirlamaYolu?: string;
 }) {
+  const [sifreGorunur, setSifreGorunur] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [liste, setListe] = useState<{ firmalar: FirmaOgesi[]; admin: string | null } | null>(null);
@@ -91,13 +92,18 @@ export function GirisFormu({
     <form onSubmit={gonder} className="space-y-4" noValidate>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       <Alan etiket="E-posta" ad="eposta" hata={f.formState.errors.eposta?.message}>
-        <Girdi id="eposta" type="email" autoComplete="email" {...f.register("eposta")} />
+        <Girdi id="eposta" type="email" placeholder="ornek@firma.com" autoComplete="email" {...f.register("eposta")} />
       </Alan>
       <Alan etiket="Şifre" ad="sifre" hata={f.formState.errors.sifre?.message}>
-        <Girdi id="sifre" type="password" autoComplete="current-password" {...f.register("sifre")} />
+        <div className="relative">
+          <Girdi id="sifre" type={sifreGorunur ? "text" : "password"} placeholder="Şifrenizi girin" autoComplete="current-password" className="pr-12" {...f.register("sifre")} />
+          <button type="button" aria-label={sifreGorunur ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={sifreGorunur} onClick={() => setSifreGorunur(v => !v)} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground">
+            {sifreGorunur ? <EyeOff size={19}/> : <Eye size={19}/>}
+          </button>
+        </div>
       </Alan>
       <Dugme type="submit" className="w-full" disabled={bekliyor}>
-        {bekliyor && <Loader2 className="animate-spin" />} Giriş yap
+        {bekliyor ? <Loader2 className="animate-spin" /> : null} {bekliyor ? "Giriş yapılıyor…" : "Giriş yap"} {!bekliyor && <ArrowRight size={18}/>}
       </Dugme>
       <p className="text-center text-sm">
         <Link href={sifreSifirlamaYolu} className="text-muted-foreground hover:text-foreground">
