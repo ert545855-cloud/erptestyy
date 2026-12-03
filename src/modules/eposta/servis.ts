@@ -6,19 +6,28 @@ import { sistemIslemi, type Tx } from "@/db";
 import { epostaKuyrugu, epostaSablonlari, firmaAyarlari, firmalar, type FirmaSmtp } from "@/db/schema";
 import { env } from "@/lib/env";
 import { coz } from "@/lib/sifreleme";
+import { platformAyari } from "@/modules/platform/ayarlar";
 import { epostaCercevesi, SISTEM_SABLONLARI, sablonDoldur, type SablonKodu } from "./sablonlar";
 
-let sistemTasiyici: Transporter | null = null;
+let sistemTasiyici: { anahtar: string; t: Transporter; gonderen: string } | null = null;
 
-function sistemSmtp(): Transporter {
-  if (sistemTasiyici) return sistemTasiyici;
+/**
+ * Sistem e-postası taşıyıcısı: süper admin panelindeki SMTP ayarı (Platform ayarları) varsa o,
+ * yoksa ortam değişkenleri (SMTP_*). Ayar değişince yeniden kurulur.
+ */
+export async function sistemSmtp(): Promise<{ t: Transporter; gonderen: string }> {
+  const p = await platformAyari("smtp");
   const e = env();
-  sistemTasiyici = nodemailer.createTransport({
-    host: e.SMTP_HOST,
-    port: e.SMTP_PORT,
-    secure: e.SMTP_SECURE,
-    auth: e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASS } : undefined,
-  });
+  const ayar = p
+    ? { host: p.host, port: p.port, secure: p.guvenli, user: p.kullanici, pass: p.sifre, gonderen: `"${p.gonderenAd.replace(/"/g, "")}" <${p.gonderenEposta}>` }
+    : { host: e.SMTP_HOST, port: e.SMTP_PORT, secure: e.SMTP_SECURE, user: e.SMTP_USER, pass: e.SMTP_PASS, gonderen: e.SMTP_FROM };
+  const anahtar = JSON.stringify(ayar);
+  if (sistemTasiyici?.anahtar === anahtar) return sistemTasiyici;
+  sistemTasiyici = {
+    anahtar,
+    gonderen: ayar.gonderen,
+    t: nodemailer.createTransport({ host: ayar.host, port: ayar.port, secure: ayar.secure, auth: ayar.user ? { user: ayar.user, pass: ayar.pass } : undefined }),
+  };
   return sistemTasiyici;
 }
 
@@ -130,8 +139,9 @@ export async function kuyruguIsle(limit = 50): Promise<{ gonderilen: number; hat
   let hatali = 0;
   for (const { k, smtp } of bekleyenler) {
     try {
-      const tasiyici = smtp ? firmaSmtp(smtp) : sistemSmtp();
-      const gonderen = smtp ? `"${smtp.gonderenAd}" <${smtp.gonderenEposta}>` : env().SMTP_FROM;
+      const sistem = smtp ? null : await sistemSmtp();
+      const tasiyici = smtp ? firmaSmtp(smtp) : sistem!.t;
+      const gonderen = smtp ? `"${smtp.gonderenAd}" <${smtp.gonderenEposta}>` : sistem!.gonderen;
       await tasiyici.sendMail({
         from: gonderen,
         to: k.alici,
@@ -169,6 +179,25 @@ export async function kuyruguIsle(limit = 50): Promise<{ gonderilen: number; hat
   return { gonderilen, hatali };
 }
 
+/** Hata durumundaki e-postaları yeniden kuyruğa alır (SMTP düzeltildikten sonra) */
+export async function hatalilariYenidenDene(gunIcinde = 3): Promise<number> {
+  const r = await sistemIslemi((tx) =>
+    tx
+      .update(epostaKuyrugu)
+      .set({ durum: "beklemede", denemeSayisi: 0, sonrakiDeneme: new Date(), hata: null })
+      .where(and(eq(epostaKuyrugu.durum, "hata"), sql`${epostaKuyrugu.createdAt} > now() - make_interval(days => ${gunIcinde})`))
+      .returning({ id: epostaKuyrugu.id }),
+  );
+  return r.length;
+}
+
+/** Sistem SMTP'sini doğrular ve test e-postası gönderir */
+export async function sistemSmtpTest(alici: string): Promise<void> {
+  const s = await sistemSmtp();
+  await s.t.verify();
+  await s.t.sendMail({ from: s.gonderen, to: alici, subject: "Sistem e-postası çalışıyor", html: epostaCercevesi({ firmaAdi: env().PRODUCT_NAME ?? "ERP", icerik: "<p>Bu e-posta geldiyse sistem e-postası doğru ayarlanmış.</p>" }) });
+}
+
 /** Firmanın SMTP ayarlarını test eder (Ayarlar → E-posta → "Test gönder") */
 export async function smtpTest(s: FirmaSmtp, alici: string): Promise<void> {
   const t = firmaSmtp(s);
@@ -192,11 +221,33 @@ export async function hemenGonder(istek: EpostaIstegi): Promise<void> {
  * sonra arka planda işler. SMTP tanımlı değilse hiçbir şey yapmaz.
  */
 export function kuyruguArkadaIsle(): void {
-  if (!env().SMTP_USER) return;
-  const is = () => kuyruguIsle(10).then(() => undefined, () => undefined);
+  const is = async () => {
+    // SMTP ne ortamda ne panelde tanımlıysa kuyruğu boşuna denemeyle tüketme
+    if (!env().SMTP_USER && !(await platformAyari("smtp"))) return;
+    await kuyruguIsle(10).catch(() => undefined);
+  };
   try {
     after(is);
   } catch {
     void is();
   }
+}
+
+/** Süper admin platform sayfası için kuyruk durumu (son 7 gün) */
+export async function epostaKuyrukOzeti() {
+  return sistemIslemi(async (tx) => {
+    const sayilar = await tx
+      .select({ durum: epostaKuyrugu.durum, adet: sql<number>`count(*)::int` })
+      .from(epostaKuyrugu)
+      .where(sql`${epostaKuyrugu.createdAt} > now() - interval '7 days'`)
+      .groupBy(epostaKuyrugu.durum);
+    const [sonHata] = await tx
+      .select({ hata: epostaKuyrugu.hata, zaman: epostaKuyrugu.createdAt })
+      .from(epostaKuyrugu)
+      .where(eq(epostaKuyrugu.durum, "hata"))
+      .orderBy(sql`${epostaKuyrugu.createdAt} desc`)
+      .limit(1);
+    const s = Object.fromEntries(sayilar.map((r) => [r.durum, r.adet])) as Record<string, number>;
+    return { gonderildi: s.gonderildi ?? 0, bekleyen: (s.beklemede ?? 0) + (s.gonderiliyor ?? 0), hatali: s.hata ?? 0, sonHata: sonHata?.hata ?? null };
+  });
 }

@@ -20,6 +20,7 @@ describe("mimari kurallar", () => {
       "src/modules/abonelik/servis.ts",
       "src/modules/admin/",
       "src/modules/eposta/servis.ts",
+      "src/modules/platform/ayarlar.ts", // süper admin platform ayarları (erp_app erişemez)
       "src/app/api/cron/",
       "src/app/api/saglik/", // yalnızca "select 1"
       "src/app/api/tls-izin/", // alt alan adı varlık kontrolü (Caddy)

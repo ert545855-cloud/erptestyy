@@ -546,3 +546,18 @@ export const webhookAbonelikleri = erp.table(
   },
   (t) => [index("webhook_firma_idx").on(t.firmaId)],
 );
+
+/* ------------------------------------------------------------------ */
+/*  Platform ayarları (süper admin): sistem e-postası, Hostinger API   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Anahtar başına şifreli JSON değer. Yalnız sistem işlemleri okur (erp_app'e yetki yok);
+ * sunucu ortam değişkenlerine dokunmadan süper admin panelinden ayarlanır.
+ */
+export const platformAyarlari = erp.table("platform_ayarlari", {
+  anahtar: text("anahtar").primaryKey(),
+  degerSifreli: text("deger_sifreli").notNull(),
+  guncelleyenId: text("guncelleyen_id").references(() => kullanicilar.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -27,6 +27,7 @@ const GOSTERILEBILIR = new Set([
   "YetkiHatasi",
   "SaltOkunurHatasi",
   "AbonelikHatasi",
+  "AlanAdiHatasi",
   "AyarHatasi",
   "KullaniciHatasi",
 ]);

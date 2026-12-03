@@ -28,6 +28,7 @@ export default async function AdminYerlesimi({ children }: { children: React.Rea
             ["/firmalar", "Firmalar"],
             ["/paketler", "Paketler"],
             ["/swipeup", "SwipeUp"],
+            ["/platform", "Platform"],
           ].map(([yol, ad]) => (
             <Link key={yol} href={`${t}${yol}`} className="shrink-0 rounded-full border px-3 py-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground">
               {ad}

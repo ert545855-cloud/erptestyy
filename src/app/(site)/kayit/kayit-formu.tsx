@@ -13,7 +13,7 @@ import { altAlanKontrol, kayitOl } from "./eylemler";
 
 type Form = z.input<typeof kayitSemasi>;
 
-export function KayitFormu({ kokAlan, yolModu }: { kokAlan: string; yolModu: boolean }) {
+export function KayitFormu({ kokAlan, yolModu, baslangicAdi }: { kokAlan: string; yolModu: boolean; baslangicAdi?: string }) {
   const [mesaj, setMesaj] = useState<{ ok: boolean; metin: string } | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [altDurum, setAltDurum] = useState<{ musait: boolean; mesaj?: string } | null>(null);
@@ -21,7 +21,7 @@ export function KayitFormu({ kokAlan, yolModu }: { kokAlan: string; yolModu: boo
 
   const f = useForm<Form, unknown, z.output<typeof kayitSemasi>>({
     resolver: zodResolver(kayitSemasi),
-    defaultValues: { firmaAdi: "", altAlanAdi: "", adSoyad: "", eposta: "", telefon: "", sifre: "" },
+    defaultValues: { firmaAdi: baslangicAdi ?? "", altAlanAdi: "", adSoyad: "", eposta: "", telefon: "", sifre: "" },
     mode: "onTouched",
   });
   const firmaAdi = f.watch("firmaAdi");
@@ -57,7 +57,7 @@ export function KayitFormu({ kokAlan, yolModu }: { kokAlan: string; yolModu: boo
   return (
     <form onSubmit={gonder} className="space-y-4" noValidate>
       {mesaj && <Uyari tur={mesaj.ok ? "basari" : "hata"}>{mesaj.metin}</Uyari>}
-      <Alan etiket="Firma adı" ad="firmaAdi" hata={e.firmaAdi?.message}>
+      <Alan etiket="Firma veya mağaza adı" ad="firmaAdi" hata={e.firmaAdi?.message}>
         <Girdi id="firmaAdi" autoComplete="organization" {...f.register("firmaAdi")} aria-invalid={!!e.firmaAdi} />
       </Alan>
       <Alan
@@ -114,7 +114,7 @@ export function KayitFormu({ kokAlan, yolModu }: { kokAlan: string; yolModu: boo
       </label>
       <Dugme type="submit" className="w-full" boyut="buyuk" disabled={bekliyor}>
         {bekliyor && <Loader2 className="animate-spin" />}
-        {bekliyor ? "Hesabınız kuruluyor…" : "Hesabı oluştur"}
+        {bekliyor ? "Hesabın kuruluyor…" : "Hesabımı oluştur"}
       </Dugme>
       <p className="text-center text-sm text-muted-foreground">
         Zaten hesabınız var mı? <Link href="/giris" className="text-primary">Giriş yapın</Link>
