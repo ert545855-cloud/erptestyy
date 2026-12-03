@@ -99,6 +99,34 @@
       "when": 1796208151516,
       "tag": "0013_ariza_moduller",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796250000014,
+      "tag": "0014_magaza",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796250000015,
+      "tag": "0015_magaza_alanlari",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796250000016,
+      "tag": "0016_magaza_tedarik",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796250000017,
+      "tag": "0017_magaza_odeme_oturumu",
+      "breakpoints": true
     }
   ]
 }

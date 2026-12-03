@@ -7,12 +7,13 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <img src="/icons/icon.svg" alt="" className="h-7 w-7" />
+        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between px-4">
+          <Link href="/" className="flex items-center gap-2 text-base font-bold tracking-tight">
+            <img src="/icons/icon.svg" alt="" className="h-8 w-8" />
             {genelAyarlar.urunAdi}
           </Link>
           <nav className="flex items-center gap-1">
+            <Link href="/#platform" className="hidden px-3 text-sm font-medium hover:text-primary md:block">Platform</Link>
             <Link href="/#fiyatlar" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:block">
               Fiyatlar
             </Link>
@@ -24,7 +25,7 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
               Giriş
             </DugmeBaglanti>
             <DugmeBaglanti href="/kayit" boyut="kucuk">
-              Ücretsiz dene
+              Başlayın
             </DugmeBaglanti>
           </nav>
         </div>

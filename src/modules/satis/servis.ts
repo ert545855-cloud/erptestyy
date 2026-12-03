@@ -67,7 +67,7 @@ export function satirlariHesapla(satirlar: z.output<typeof belgeSatiriSemasi>[],
   };
 }
 
-async function belgeNoUret(tx: Tx, tur: Tur, yon: Yon, tarih: string): Promise<string> {
+export async function belgeNoUret(tx: Tx, tur: Tur, yon: Yon, tarih: string): Promise<string> {
   const yil = Number(tarih.slice(0, 4));
   const r = await tx.execute<{ no: number }>(
     sql`select erp.sonraki_belge_no(${tur}::erp.belge_turu, ${yon}::erp.belge_yonu, ${yil}) as no`,
@@ -314,11 +314,31 @@ export async function belgeDonustur(tx: Tx, k: B, id: string, hedef: "siparis" |
  * (defterler değiştirilemez). Taslak doğrudan iptal edilir.
  */
 export async function belgeIptal(tx: Tx, k: B, id: string, olay?: OlayToplayici) {
+  await tx.execute(sql`select id from erp.belgeler where id=${id} for update`);
   const d = await belgeDetay(tx, id);
   if (!d) throw new BelgeHatasi("Belge bulunamadı");
   if (d.durum === "iptal") throw new BelgeHatasi("Belge zaten iptal");
   if (d.turetilen.some((t) => t.durum !== "iptal")) {
     throw new BelgeHatasi("Bu belgeden türetilmiş belgeler var; önce onları iptal edin");
+  }
+
+  if (d.tur === "siparis" && d.yon === "satis") {
+    const [magaza] = await tx.execute<{odeme_linki_id:string|null}>(sql`
+      select odeme_linki_id from erp.magaza_siparisleri where belge_id=${id} for update`);
+    if (magaza) {
+      const [gonderi] = await tx.execute(sql`select 1 from erp.cj_gonderileri where belge_id=${id} and durum <> 'Reddedildi'`);
+      if (gonderi) throw new BelgeHatasi("CJ gönderisini kontrol edin. İletilmiş sipariş tedarikçi mutabakatı gerektirir.");
+      if (magaza.odeme_linki_id) {
+        const [odeme] = await tx.execute(sql`select durum,saglayici_token from erp.odeme_linkleri where id=${magaza.odeme_linki_id} for update`);
+        if (odeme?.durum === "odendi" || odeme?.saglayici_token)
+          throw new BelgeHatasi("Bu siparişin kart işlemi var. İptal için önce ödeme mutabakatı gerekir.");
+        await tx.execute(sql`update erp.odeme_linkleri set durum='iptal' where id=${magaza.odeme_linki_id} and durum='bekliyor'`);
+      }
+      await tx.execute(sql`update erp.magaza_urunleri m set
+        miktar=m.miktar+case when l.tedarik_ref is null then l.miktar else 0 end,
+        tedarik_stok=m.tedarik_stok+case when l.tedarik_ref=m.tedarik_ref then l.miktar else 0 end
+        from erp.magaza_kalemleri l where l.belge_id=${id} and m.urun_id=l.urun_id and m.firma_id=l.firma_id`);
+    }
   }
 
   if (d.durum === "onaylandi") {

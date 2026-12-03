@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sql } from "drizzle-orm";
 import { sistemIslemi } from "@/db";
 import { firmalar } from "@/db/schema";
+import { dogrulanmisMagaza, satinAlinanAlaniDogrula } from "./magaza";
 import { env } from "@/lib/env";
 
 export const runtime = "nodejs";
@@ -14,7 +15,10 @@ export async function GET(req: NextRequest) {
   const alan = (req.nextUrl.searchParams.get("domain") ?? "").toLowerCase();
   const kok = env().ROOT_DOMAIN.split(":")[0]!.toLowerCase();
   if (alan === kok || alan === `www.${kok}` || alan === `admin.${kok}`) return new NextResponse("ok");
-  if (!alan.endsWith(`.${kok}`)) return new NextResponse("hayır", { status: 403 });
+  if (!alan.endsWith(`.${kok}`)) {
+    const slug = await dogrulanmisMagaza(alan);
+    return slug || await satinAlinanAlaniDogrula(alan) ? new NextResponse("ok") : new NextResponse("hayır", { status: 403 });
+  }
   const alt = alan.slice(0, -(kok.length + 1));
   const var_ = await sistemIslemi((tx) =>
     tx.select({ id: firmalar.id }).from(firmalar).where(sql`lower(${firmalar.altAlanAdi}) = ${alt}`).limit(1),

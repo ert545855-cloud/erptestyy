@@ -289,6 +289,8 @@ export const odemeLinkleri = erp.table(
     /** bekliyor | odendi | iptal | suresi_doldu */
     durum: text("durum").notNull().default("bekliyor"),
     saglayiciToken: text("saglayici_token"),
+    oturumAdresiSifreli: text("oturum_adresi_sifreli"),
+    oturumBitis: timestamp("oturum_bitis", { withTimezone: true }),
     odemeId: text("odeme_id"),
     tahsilatId: uuid("tahsilat_id"),
     sonGecerlilik: timestamp("son_gecerlilik", { withTimezone: true }).notNull(),

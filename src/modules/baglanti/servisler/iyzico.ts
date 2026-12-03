@@ -28,11 +28,11 @@ export type OdemeAlici = { id: string; ad: string; soyad: string; eposta: string
 /** Ortak ödeme formunu (iyzico'nun barındırdığı sayfa) başlatır; kullanıcı paymentPageUrl'e yönlendirilir */
 export async function odemeFormuBaslat(
   k: KimlikDegerleri,
-  p: { sepetId: string; tutarKurus: number; aciklama: string; donusUrl: string; alici: OdemeAlici; taksit?: number[] },
-): Promise<{ token: string; sayfa: string }> {
+  p: { sepetId: string; tutarKurus: number; aciklama: string; donusUrl: string; alici: OdemeAlici; taksit?: number[]; fiziksel?: boolean },
+): Promise<{ token: string; sayfa: string; gecerlilikSaniye: number }> {
   const tutar = (p.tutarKurus / 100).toFixed(2);
   const adres = { contactName: `${p.alici.ad} ${p.alici.soyad}`.slice(0, 100), city: p.alici.il, country: "Turkey", address: p.alici.adres.slice(0, 250) };
-  const v = await cagir<{ token: string; paymentPageUrl: string }>(k, "/payment/iyzipos/checkoutform/initialize/auth/ecom", {
+  const v = await cagir<{ token: string; paymentPageUrl: string; tokenExpireTime?: number }>(k, "/payment/iyzipos/checkoutform/initialize/auth/ecom", {
     locale: "tr",
     conversationId: p.sepetId,
     price: tutar,
@@ -55,9 +55,11 @@ export async function odemeFormuBaslat(
       country: "Turkey",
     },
     billingAddress: adres,
-    basketItems: [{ id: p.sepetId, name: p.aciklama.slice(0, 100), category1: "Tahsilat", itemType: "VIRTUAL", price: tutar }],
+    ...(p.fiziksel ? { shippingAddress: adres } : {}),
+    basketItems: [{ id: p.sepetId, name: p.aciklama.slice(0, 100), category1: p.fiziksel ? "Mağaza" : "Tahsilat", itemType: p.fiziksel ? "PHYSICAL" : "VIRTUAL", price: tutar }],
   });
-  return { token: v.token, sayfa: v.paymentPageUrl };
+  if (!v.token || !v.paymentPageUrl) throw new ServisHatasi("iyzico: Ödeme oturumu açılamadı.");
+  return { token: v.token, sayfa: v.paymentPageUrl, gecerlilikSaniye: Math.max(1, Number(v.tokenExpireTime) || 1800) };
 }
 
 /** Ödeme formu sonucunu iyzico'dan sorgular (dönüş isteğindeki veriye güvenilmez) */
@@ -67,7 +69,7 @@ export async function odemeSonucu(k: KimlikDegerleri, token: string, sepetId: st
     "/payment/iyzipos/checkoutform/auth/ecom/detail",
     { locale: "tr", conversationId: sepetId, token },
   );
-  return { basarili: v.paymentStatus === "SUCCESS", odemeId: v.paymentId ?? null, tutarKurus: Math.round(Number(v.paidPrice ?? v.price ?? 0) * 100), sepetId: v.basketId ?? null, paraBirimi: v.currency ?? "TRY" };
+  return { basarili: v.paymentStatus === "SUCCESS", odemeId: v.paymentId ?? null, tutarKurus: Math.round(Number(v.paidPrice ?? v.price ?? 0) * 100), sepetId: v.basketId ?? null, paraBirimi: v.currency ?? null };
 }
 
 export const iyzicoServisi: Servis = {

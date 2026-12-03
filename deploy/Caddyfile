@@ -38,3 +38,14 @@
 		header_up X-Forwarded-Host {host}
 	}
 }
+
+# Müşterilerin doğrulanmış mağaza alanları. Sertifika izni TXT kontrolünden sonra açılır.
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Host {host}
+	}
+}

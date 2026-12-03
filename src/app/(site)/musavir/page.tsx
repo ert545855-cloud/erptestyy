@@ -11,6 +11,8 @@ import { tl } from "@/lib/para";
 import { bugunIso } from "@/lib/tarih";
 import { kdvOzeti } from "@/modules/raporlar/ay-sonu";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Müşavir portalı", robots: { index: false } };
 
 /**
