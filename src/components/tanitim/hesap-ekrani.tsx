@@ -1,28 +1,27 @@
 import type { ReactNode } from "react";
-import { Layers3, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { Layers3, ShieldCheck, Sparkles } from "lucide-react";
 import styles from "./tanitim.module.css";
 
 export function HesapEkrani({ baslik, aciklama, children, logo, alt }: {
   baslik: string; aciklama: string; children: ReactNode; logo?: ReactNode; alt?: ReactNode;
 }) {
   return (
-    <section className={styles.account}>
-      <div className={styles.accountContent}>
-        <div className={styles.authBrand}><Layers3 size={24} aria-hidden="true"/> <span>SwipeVerse</span><small>ERP</small></div>
-        <div className={styles.authForm}>
-          {logo}
-          <h1>{baslik}</h1>
-          <p className={styles.sub}>{aciklama}</p>
-          {children}
-          {alt && <div className={styles.accountFoot}>{alt}</div>}
-        </div>
-        <div className={styles.authFooter}><ShieldCheck size={16}/> Güvenli hesap erişimi</div>
+    <section className={styles.nextAuth}>
+      <div className={styles.nextAmbient} aria-hidden="true"><i/><i/><i/></div>
+      <div className={styles.nextBrand}><Layers3 size={26}/><span>SwipeVerse</span><small>ERP</small></div>
+      <div className={styles.nextIntro}>
+        <div className={styles.nextPill}><Sparkles size={14}/> Yeni nesil çalışma alanı</div>
+        <h2>İşiniz.<br/><em>Tek bir evrende.</em></h2>
+        <p>Satıştan finansa, işletmenizin tüm dünyası bir arada.</p>
       </div>
-      <div className={styles.accountArt} aria-hidden="true">
-        <div className={styles.editorialTop}><span>SWIPEVERSE / WORKSPACE</span><ArrowUpRight size={21}/></div>
-        <div className={styles.orbitArt}><i/><i/><i/><i/><i/><i/><div className={styles.orbitCore}><Layers3 size={72} strokeWidth={1.1}/></div></div>
-        <div className={styles.editorialCopy}><span>01 / BUSINESS, SIMPLIFIED</span><h2>İşinizin<br/>yeni merkezi.</h2><p>Operasyonlarınızı tek bir yerden yönetin.</p></div>
+      <div className={styles.nextCard}>
+        {logo}
+        <h1>{baslik}</h1>
+        <p className={styles.nextSub}>{aciklama}</p>
+        {children}
+        {alt && <div className={styles.accountFoot}>{alt}</div>}
       </div>
+      <div className={styles.nextFooter}><ShieldCheck size={15}/> Güvenli hesap erişimi <span>SwipeVerse ERP</span></div>
     </section>
   );
 }
