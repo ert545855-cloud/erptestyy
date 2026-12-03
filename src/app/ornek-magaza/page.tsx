@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Vitrin } from "../vitrin/[firma]/vitrin";
 import { ornekUrunler } from "./urunler";
 
-export const metadata = { title: "Örnek mağaza · Tempo Spor" };
+export const metadata = { title: "Örnek mağaza · Form Atölye" };
 
 export default function OrnekMagaza() {
   const gorseller = Object.fromEntries(ornekUrunler.map(({ id, resim }) => [
@@ -12,7 +12,7 @@ export default function OrnekMagaza() {
     <Vitrin
       slug=""
       kart={false}
-      m={{ ad: "Tempo Spor", aciklama: "Koşu ve antrenman koleksiyonunu keşfet, örnek mağazada sepeti dene.", renk: "#203288", yayinda: true }}
+      m={{ ad: "Form Atölye", aciklama: "Çalışma masası ve günlük yaşam için tasarım ürünleri. Örnek mağazada ürünleri keşfet, sepeti dene.", renk: "#203288", yayinda: true }}
       urunler={ornekUrunler.map((urun) => ({ ...urun, stok: 10, tedarik: false }))}
       ornekGorseller={gorseller}
     />

@@ -4,9 +4,9 @@
 .site {
   --murekkep: #101a30;
   --murekkep-2: #26334a;
-  --turkuaz: #304cb2;
+  --turkuaz: #163ad0;
   --turkuaz-acik: #a1b6ff;
-  --safran: #ff906b;
+  --safran: #dffa20;
   --gul: #d9475c;
   --zemin: #eff1f7;
 
@@ -57,91 +57,87 @@
   outline-offset: 2px;
 }
 
-.sport-track {
-  background: repeating-linear-gradient(123deg, transparent 0 85px, #829ff516 86px 87px, transparent 88px 93px), #101a30;
+.afis {
+  background: #dffa20; color: #121318; border-bottom: 2px solid #121318; overflow: hidden;
 }
-.sport-hero, .sport-login-visual {
-  position: relative; isolation: isolate; overflow: hidden; color: white; background: #061128;
+.afis-ic {
+  display: grid; grid-template-columns: 1fr .92fr; align-items: center;
+  gap: clamp(2rem,5vw,6rem); max-width: 79rem; margin: auto;
+  padding: clamp(2.7rem,4.8vw,5rem) 2rem;
 }
-.sport-hero-photo, .sport-login-visual img {
-  object-fit: cover; z-index: -2;
+.afis-metin { min-width: 0; }
+.afis-baslik, .giris-afis-basligi {
+  font-family: "Bricolage Grotesque Variable",sans-serif; font-style: italic;
+  font-weight: 800; line-height: 1.08; letter-spacing: -.063em;
 }
-.sport-hero-photo { object-position: center 39%; }
-.sport-hero::before, .sport-login-visual::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg,#040f24ed 0%,#071329c4 28%,#0b143758 57%,transparent 77%);
+.afis-baslik { font-size: clamp(3.5rem,6.6vw,6.4rem); }
+.afis-baslik span, .giris-afis-basligi span {
+  display: inline-block; color: white; background: #131419; padding: .005em .13em .09em; transform: rotate(-2deg);
 }
-.sport-hero-inner { max-width: 76rem; margin: auto; padding: clamp(4rem,7.5vw,7rem) 1.5rem; }
-.sport-title, .sport-collection {
-  font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 800; letter-spacing: -.065em; line-height: .99;
+.afis-baslik em, .giris-afis-basligi em { display: inline-block; }
+.afis-govde { margin: 1.55rem 0 1.75rem; max-width: 28rem; font-size: 1.12rem; line-height: 1.58; }
+.magaza-baslat { display: flex; max-width: 28rem; border: 2px solid #131419; background: white; border-radius: .7rem; padding: .28rem; box-shadow: 3px 4px #121318; }
+.magaza-baslat label { flex: 1; min-width: 0; }
+.magaza-baslat input { width: 100%; height: 100%; padding: .7rem; color: #131419; }
+.magaza-baslat button, .giris-form-alani button[type=submit] {
+  display: flex; align-items: center; justify-content: center; gap: .35rem; background: #1839c9; color: white;
+  border-radius: .4rem; padding: .8rem 1.1rem; font-weight: 700;
 }
-.sport-title { font-size: clamp(3.55rem, 7.8vw, 7.4rem); }
-.sport-title span, .sport-title em { display: inline-block; }
-.sport-title em { color: #ff9873; }
-.pace-mark { display: flex; gap: .3rem; margin: 0 0 1.7rem .25rem; }
-.pace-mark i { width: .56rem; height: 1.3rem; background: #ff865e; transform: skewX(-23deg); }
-.pace-mark i:nth-child(2) { opacity: .65; }
-.pace-mark i:nth-child(3) { opacity: .35; }
-.sport-intro { max-width: 30rem; margin: 1.45rem 0 1.8rem; line-height: 1.6; color: #e5eafa; font-size: 1.08rem; }
-.sport-start { display: flex; gap: .25rem; max-width: 29rem; padding: .3rem; border: 1px solid #d8ddeb; border-radius: 9px; background: #fff; }
-.sport-start input { width: 100%; height: 100%; padding: .65rem .8rem; color: #131d33; }
-.sport-start button, .sport-form button[type=submit] {
-  display: flex; align-items: center; justify-content: center; gap: .45rem; color: #18182a; background: #ff916c;
-  padding: .8rem 1.2rem; border-radius: 6px; font-weight: 750;
+.magaza-baslat button:hover, .giris-form-alani button[type=submit]:hover { background: #122b9f; }
+.vitrin-baglantisi, .afis-etiket { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; font-weight: 650; }
+.vitrin-baglantisi { margin-top: 1.15rem; border-bottom: 1px solid currentColor; }
+.afis-sahne {
+  position: relative; margin: .4rem .4rem .65rem; border: 2px solid #16171b; background: #123aff;
+  border-radius: 1.5rem; box-shadow: 8px 9px 0 #16171b; transform: rotate(2deg);
 }
-.sport-start button:hover, .sport-form button[type=submit]:hover { background: #ffa07f; }
-.sport-demo { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.25rem; color: #fff; border-bottom: 1px solid #ffffff80; }
-.sport-demo:hover { color: #ffb196; }
-.sport-login {
-  display: grid; grid-template-columns: minmax(0,.97fr) minmax(0,1.03fr); grid-template-areas: "form visual";
-  max-width: 90rem; min-height: min(53rem,calc(100svh - 4rem)); margin: auto; padding: clamp(1rem,2.5vw,2.25rem); gap: 1rem;
+.afis-sahne img { display: block; width: 100%; border-radius: inherit; }
+.afis-sahne figcaption, .afis-etiket {
+  display: inline-flex; align-items: center; gap: .55rem; border: 2px solid #141519; border-radius: .55rem;
+  background: white; color: #131419; box-shadow: 3px 3px 0 #141519; padding: .65rem .9rem;
 }
-.sport-login-visual { grid-area: visual; display: flex; align-items: flex-end; border-radius: 1.4rem; min-height: 34rem; }
-.sport-login-visual::before { background: linear-gradient(0deg,#020821e8 1%,#08104430 37%,transparent 70%); }
-.sport-login-visual img { object-position: center 42%; }
-.sport-login-caption { width: 100%; padding: clamp(2rem,4vw,4rem); }
-.sport-collection { font-size: clamp(3rem,5.1vw,6rem); }
-.sport-collection em { font-weight: 400; }
-.sport-form { grid-area: form; display: grid; place-items: center; padding: 2rem 1rem; }
-.sport-form > div { width: 100%; max-width: 25rem; }
-.sport-form h1 { font: 800 clamp(2.9rem,5vw,4.8rem)/1 "Bricolage Grotesque Variable",sans-serif; letter-spacing: -.06em; }
-.sport-form h1 span { color: #ee7048; }
-.sport-form input, .sport-form button[type=submit] { min-height: 3.1rem; }
-.sport-form input { background: var(--zemin); }
-.sport-register { background: center / cover url('/spor/pace.webp'), #131d33; }
-@media (max-width: 899px) {
-  .sport-login { grid-template-columns: 1fr; grid-template-areas: "visual" "form"; min-height: 0; padding: .8rem; gap: 0; }
-  .sport-login-visual { min-height: clamp(10.5rem,27vw,14rem); }
-  .sport-login-visual img { object-position: 50% 43%; }
-  .sport-login-visual::before { background: linear-gradient(90deg,#050c38d9,transparent 82%); }
-  .sport-login-caption { padding: 1.5rem; }
-  .sport-collection { font-size: 2.7rem; }
-  .sport-login-caption .sport-demo { margin-top: .65rem; }
-  .sport-form { padding: 2.25rem .65rem; }
-  .sport-form .pace-mark { display: none; }
+.afis-sahne figcaption { position: absolute; left: -1.1rem; bottom: 1.4rem; font-weight: 700; transform: rotate(-5deg); }
+.afis-sahne figcaption span { border-left: 1px solid #a7acbd; padding-left: .55rem; font-size: .8rem; font-weight: 500; }
+.ticaret-bant { background: linear-gradient(120deg, #13151d 70%, #173bbd); }
+.giris-duzeni {
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "form art"; gap: clamp(1.5rem,4vw,4rem);
+  max-width: 82rem; margin: auto; padding: clamp(1.2rem,3vw,3rem) 1.5rem; align-items: center;
+  min-height: min(49rem,calc(100svh - 4rem));
 }
-@media (max-width: 640px) {
-  .sport-hero-inner { padding: 12rem 1.25rem 2.4rem; }
-  .sport-hero-photo { object-position: 78% 35%; }
-  .sport-hero::before { background: linear-gradient(0deg,#061026 0%,#061026ed 35%,#06102660 72%,transparent 100%); }
-  .sport-hero .pace-mark { margin-bottom: .8rem; }
-  .sport-intro { font-size: 1rem; }
-  .sport-start button { padding-inline: .7rem; }
+.giris-afisi {
+  grid-area: art; position: relative; isolation: isolate; overflow: hidden; min-width: 0; aspect-ratio: 1/1.08;
+  border: 2px solid #151619; border-radius: 1.3rem; background: #dffa20; color: #131419; box-shadow: 6px 7px #151619;
+}
+.giris-afisi img { position: absolute; width: 100%; height: 100%; object-fit: cover; inset: 0; z-index: -1; }
+.giris-afis-basligi { position: absolute; top: 4%; left: 5%; font-size: clamp(2.5rem,3.6vw,4rem); }
+.giris-afis-basligi em { padding: 0 .12em; background: #dffa20; }
+.afis-etiket { position: absolute; bottom: 4%; left: 5%; transform: rotate(-2deg); }
+.giris-form-alani { grid-area: form; display: grid; place-items: center; padding: 2rem 1rem; }
+.giris-form-alani > div { width: 100%; max-width: 25rem; }
+.giris-form-alani h1 { font-size: clamp(3rem,5.3vw,5.1rem); font-weight: 800; line-height: 1; }
+.giris-form-alani h1 span { color: #334fff; }
+.giris-form-alani input, .giris-form-alani button[type=submit] { min-height: 3.1rem; }
+.giris-form-alani input { background: var(--zemin); }
+.kayit-afisi { background: linear-gradient(155deg, #0c143a 0%, #152781f5 55%, #0c1f7ed1 100%), url('/ticaret/vitrin.webp') center / cover; }
+@media (max-width: 800px) {
+  .afis-ic { grid-template-columns: 1fr; max-width: 39rem; gap: 2rem; padding: 2.5rem 1.25rem 2rem; }
+  .afis-sahne { width: min(88%,24rem); justify-self: center; }
+  .afis-baslik { font-size: clamp(3.25rem,10.6vw,5.4rem); }
+  .afis-govde { font-size: 1rem; margin: 1.15rem 0 1.25rem; }
+  .magaza-baslat button { padding-inline: .7rem; }
+  .giris-duzeni { grid-template-columns: 1fr; grid-template-areas: "art" "form"; gap: 0; padding: 1rem; min-height: 0; }
+  .giris-afisi { aspect-ratio: auto; min-height: 11rem; }
+  .giris-afisi img { left: auto; width: 56%; object-fit: contain; }
+  .giris-afis-basligi { font-size: 2.4rem; top: 12%; }
+  .afis-etiket { bottom: 10%; padding: .35rem .5rem; font-size: .8rem; }
+  .giris-form-alani { padding: 2.2rem .3rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sport-hero-photo, .sport-login-visual img { animation: camera-avance 3.8s cubic-bezier(.16,1,.3,1) both; }
-  .sport-title span, .sport-title em, .sport-form > div, .sport-login-caption { animation: piste-entree .7s cubic-bezier(.16,1,.3,1) both; }
-  .sport-title em { animation-delay: .12s; }
-  .sport-login-caption { animation-delay: .17s; }
-  .pace-mark i { animation: pace-trace .65s ease-out both; }
-  .pace-mark i:nth-child(2) { animation-delay: .09s; }
-  .pace-mark i:nth-child(3) { animation-delay: .18s; }
-  .sport-demo svg, .sport-start svg { transition: transform .25s; }
-  .sport-demo:hover svg, .sport-start button:hover svg { transform: translate(2px,-2px); }
-  @supports (animation-timeline: view()) {
-    .sport-track li { animation: piste-entree 1s linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-  }
+  .afis-sahne { animation: vitrin-acilis 1s cubic-bezier(.2,.8,.2,1) both; }
+  .afis-baslik em, .giris-form-alani > div, .giris-afis-basligi { animation: panel-acilis .7s ease-out both; }
+  .afis-sahne figcaption { animation: etiket-acilis .7s .3s ease-out both; }
+  .afis-etiket, .vitrin-baglantisi svg { transition: translate .2s; }
+  .afis-etiket:hover, .vitrin-baglantisi:hover svg { translate: 2px -2px; }
 }
-@keyframes camera-avance { from { transform: scale(1.055); } to { transform: scale(1); } }
-@keyframes piste-entree { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes pace-trace { from { transform: translateX(-16px) skewX(-23deg) scaleX(.2); } to { transform: skewX(-23deg); } }
+@keyframes vitrin-acilis { from { transform: translateY(18px) rotate(-1deg) scale(.97); } to { transform: rotate(2deg); } }
+@keyframes panel-acilis { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0; } }
+@keyframes etiket-acilis { from { opacity: 0; translate: -12px 5px; } to { opacity: 1; translate: 0; } }

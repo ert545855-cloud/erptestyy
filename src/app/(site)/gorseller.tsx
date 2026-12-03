@@ -2,14 +2,14 @@ import { Search } from "lucide-react";
 
 export function AlanAdiOrnegi() {
   const satirlar = [
-    { ad: "tempospor.com", d: "Müsait", f: "520 ₺/yıl", ok: true },
-    { ad: "tempospor.store", d: "Müsait", f: "190 ₺/yıl", ok: true },
-    { ad: "tempo.com", d: "Alınmış", f: "", ok: false },
+    { ad: "formatolye.com", d: "Müsait", f: "520 ₺/yıl", ok: true },
+    { ad: "formatolye.store", d: "Müsait", f: "190 ₺/yıl", ok: true },
+    { ad: "form.com", d: "Alınmış", f: "", ok: false },
   ];
   return (
     <div className="rounded-xl border border-[color:var(--border)] bg-card p-3 text-sm">
       <div className="mb-2 flex items-center gap-2 rounded-lg bg-[color:var(--zemin)] px-3 py-2 text-muted-foreground">
-        <Search className="h-4 w-4" /> tempospor
+        <Search className="h-4 w-4" /> formatolye
       </div>
       <ul className="divide-y divide-[color:var(--border)]">
         {satirlar.map((s) => (

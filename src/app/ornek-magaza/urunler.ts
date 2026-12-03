@@ -1,5 +1,5 @@
 export const ornekUrunler = [
-  { id: "ayakkabi", ad: "Tempo koşu ayakkabısı", fiyat: 245000, aciklama: "Hafif file saya ve esnek taban.", resim: "/spor/flight.webp" },
-  { id: "canta", ad: "Antrenman sırt çantası", fiyat: 119000, aciklama: "Spor salonu ve günlük kullanım için bölmeli çanta.", resim: "/spor/tempo-canta.webp" },
-  { id: "matara", ad: "Çelik spor matarası", fiyat: 69000, aciklama: "Antrenmanda yanında taşıyabileceğin metal matara.", resim: "/spor/tempo-matara.webp" },
+  { id: "lamba", ad: "Kobalt masa lambası", fiyat: 245000, aciklama: "Kubbe başlıklı, metal gövdeli masa lambası.", resim: "/ticaret/lamba.webp" },
+  { id: "defter", ad: "Limon spiralli defter", fiyat: 29000, aciklama: "Sarı kapaklı, çizgisiz tasarım defteri.", resim: "/ticaret/defter.webp" },
+  { id: "canta", ad: "Tarçın kanvas çanta", fiyat: 69000, aciklama: "Çift kulplu, geniş hacimli kanvas çanta.", resim: "/ticaret/canta.webp" },
 ];

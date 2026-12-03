@@ -7,7 +7,7 @@ function Logo() {
   return (
     <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden>
       <rect width="32" height="32" rx="9" fill="#0e1a32" />
-      <path d="M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z" fill="#ff825c" />
+      <path d="M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z" fill="#dffa20" />
       <circle cx="16" cy="16" r="3.2" fill="#ffffff" />
     </svg>
   );

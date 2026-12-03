@@ -2,7 +2,7 @@ import Image from "next/image";
 import { ornekUrunler } from "../ornek-magaza/urunler";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { ArrowUpRight, Check, Wrench, Receipt, Store, Package } from "lucide-react";
+import { ShoppingBag, ArrowUpRight, Check, Wrench, Receipt, Store, Package } from "lucide-react";
 import { sistemIslemi } from "@/db";
 import { paketler } from "@/db/schema";
 import { tl } from "@/lib/para";
@@ -24,20 +24,24 @@ export default async function AnaSayfa() {
 
   return (
     <>
-      <section className="sport-hero">
-        <Image unoptimized priority fill sizes="100vw" src="/spor/pace.webp" alt="" className="sport-hero-photo" />
-        <div className="sport-hero-inner">
-          <div className="pace-mark" aria-hidden="true"><i /><i /><i /></div>
-          <h1 className="sport-title"><span>Mağazanı aç.</span><br /><em>Satışa başla.</em></h1>
-          <p className="sport-intro">Kendi sitende satış yap. Siparişlerini, stoğunu ve dropshipping tedarikçilerini tek ERP panelinden yönet.</p>
-          <form action="/kayit" className="sport-start">
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Mağazanın adı</span>
-              <input name="magaza" maxLength={60} placeholder="Mağazanın adı" />
-            </label>
-            <button type="submit">Mağazanı kur <ArrowUpRight size={18} aria-hidden /></button>
-          </form>
-          <Link className="sport-demo" href="/ornek-magaza">Örnek mağazayı gez <ArrowUpRight size={16} aria-hidden /></Link>
+      <section className="afis">
+        <div className="afis-ic">
+          <div className="afis-metin">
+            <h1 className="afis-baslik"><span>Mağazanı kur.</span><br /><em>Satışını yönet.</em></h1>
+            <p className="afis-govde">Ürünlerini kendi sitende sat. Stok, sipariş ve dropshipping işlemlerini aynı panelden yönet.</p>
+            <form action="/kayit" className="magaza-baslat">
+              <label>
+                <span className="sr-only">Mağazanın adı</span>
+                <input name="magaza" maxLength={60} placeholder="Mağazanın adı" />
+              </label>
+              <button type="submit">Mağazanı kur <ArrowUpRight size={18} aria-hidden /></button>
+            </form>
+            <Link href="/ornek-magaza" className="vitrin-baglantisi">Örnek mağazayı gez <ArrowUpRight size={17} aria-hidden /></Link>
+          </div>
+          <figure className="afis-sahne">
+            <Image unoptimized priority src="/ticaret/vitrin.webp" width={1254} height={1254} alt="Form Atölye mağazasının telefondaki ürün vitrini, barkod etiketi ve kargo paketi" />
+            <figcaption><ShoppingBag size={18} aria-hidden /> Form Atölye <span>Örnek vitrin</span></figcaption>
+          </figure>
         </div>
       </section>
 
@@ -117,7 +121,7 @@ export default async function AnaSayfa() {
       </section>
 
       {/* Akış: gerçek bir sıra olduğu için numaralı */}
-      <section id="nasil" className="sport-track scroll-mt-16 py-20 text-white">
+      <section id="nasil" className="ticaret-bant scroll-mt-16 py-20 text-white">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Mağazandan gelen bir sipariş nasıl ilerler?</h2>
           <ol className="mt-12 grid gap-6 md:grid-cols-4">
@@ -185,7 +189,7 @@ export default async function AnaSayfa() {
 
       {/* Son çağrı */}
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <div className="sport-track relative overflow-hidden rounded-[2rem] px-8 py-14 text-white sm:px-14">
+        <div className="ticaret-bant relative overflow-hidden rounded-[2rem] px-8 py-14 text-white sm:px-14">
           <div className="relative max-w-xl">
             <h2 className="baslik text-3xl font-bold sm:text-5xl">İlk siparişin bu hafta gelsin.</h2>
             <p className="mt-4 text-white/80">Hesabını aç, ürünlerini Excel&apos;den yükle, alan adını seç. Kurulumu takılırsan ekibimiz seninle birlikte yapar.</p>

@@ -12,19 +12,16 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
   // Açık yönlendirmeyi engelle: yalnızca site içi göreli yol
   const hedef = donus && donus.startsWith("/") && !donus.startsWith("//") ? donus : undefined;
   return (
-    <div className="sport-login">
-      <section className="sport-login-visual" aria-label="Tempo Spor örnek mağazası">
-        <Image unoptimized src="/spor/flight.webp" alt="" fill priority sizes="(min-width: 900px) 50vw, 100vw" />
-        <div className="sport-login-caption">
-          <p className="sport-collection">Tempo <em>Spor</em></p>
-          <Link href="/ornek-magaza" className="sport-demo">Örnek mağazayı gez <ArrowUpRight size={17} aria-hidden /></Link>
-        </div>
+    <div className="giris-duzeni">
+      <section className="giris-afisi" aria-label="Örnek mağaza">
+        <div className="giris-afis-basligi"><span>Siparişten</span><br /><em>kargoya.</em></div>
+        <Image unoptimized src="/ticaret/siparis.webp" alt="Sipariş fişi basan etiket yazıcısı ve gönderime hazır bir paket" width={1254} height={1254} priority />
+        <Link href="/ornek-magaza" className="afis-etiket">Örnek mağazayı gez <ArrowUpRight size={18} aria-hidden /></Link>
       </section>
-      <section className="sport-form">
+      <section className="giris-form-alani">
         <div>
-          <div className="pace-mark" aria-hidden="true"><i /><i /><i /></div>
           <h1 className="baslik">Paneline gir<span aria-hidden>.</span></h1>
-          <p className="mt-3 text-muted-foreground">Mağazanı yönetmek için hesabına giriş yap.</p>
+          <p className="mt-3 text-muted-foreground">Mağazana, siparişlerine ve ERP paneline eriş.</p>
           <div className="mt-8">
             <GirisFormu firmalariGetir={firmalarim} hedef={hedef} />
           </div>
