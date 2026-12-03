@@ -25,9 +25,10 @@ export default async function AnaSayfa() {
   return (
     <>
       <section className="sport-hero">
-        <Image priority fill sizes="100vw" src="/spor/kosu.webp" alt="" className="sport-hero-photo" />
+        <Image priority fill sizes="100vw" src="/spor/pace.webp" alt="" className="sport-hero-photo" />
         <div className="sport-hero-inner">
-          <h1 className="sport-title">Mağazanı aç.<br /><em>Satışa başla.</em></h1>
+          <div className="pace-mark" aria-hidden="true"><i /><i /><i /></div>
+          <h1 className="sport-title"><span>Mağazanı aç.</span><br /><em>Satışa başla.</em></h1>
           <p className="sport-intro">Kendi sitende satış yap. Siparişlerini, stoğunu ve dropshipping tedarikçilerini tek ERP panelinden yönet.</p>
           <form action="/kayit" className="sport-start">
             <label className="min-w-0 flex-1">
@@ -37,22 +38,6 @@ export default async function AnaSayfa() {
             <button type="submit">Mağazanı kur <ArrowUpRight size={18} aria-hidden /></button>
           </form>
           <Link className="sport-demo" href="/ornek-magaza">Örnek mağazayı gez <ArrowUpRight size={16} aria-hidden /></Link>
-        </div>
-      </section>
-
-      {/* Akış: gerçek bir sıra olduğu için numaralı */}
-      <section id="nasil" className="sport-track scroll-mt-16 py-20 text-white">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Mağazandan gelen bir sipariş nasıl ilerler?</h2>
-          <ol className="mt-12 grid gap-6 md:grid-cols-4">
-            {AKIS.map((a, i) => (
-              <li key={a.b} className="relative rounded-2xl bg-[#14201c]/80 p-5 ring-1 ring-white/10 backdrop-blur-sm">
-                <span className="baslik grid h-10 w-10 place-items-center rounded-full bg-[color:var(--safran)] text-lg font-bold text-[#14201c]">{i + 1}</span>
-                <h3 className="baslik mt-4 text-lg font-semibold">{a.b}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/75">{a.m}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
@@ -101,7 +86,7 @@ export default async function AnaSayfa() {
             </dl>
           </article>
 
-          <article className="rounded-3xl bg-[color:var(--murekkep)] p-7 text-white lg:col-span-2 dark:bg-[#26372c]">
+          <article className="rounded-3xl bg-[color:var(--murekkep)] p-7 text-white lg:col-span-2 dark:bg-[#202b47]">
             <h3 className="baslik text-xl font-bold">Pazaryerleri</h3>
             <p className="mt-2 text-sm text-white/75">Ürünleri bir kez gir, her kanala gönder. Stok satış oldukça her yerde düşer.</p>
             <ul className="mt-5 flex flex-wrap gap-2">
@@ -131,6 +116,22 @@ export default async function AnaSayfa() {
         </p>
       </section>
 
+      {/* Akış: gerçek bir sıra olduğu için numaralı */}
+      <section id="nasil" className="sport-track scroll-mt-16 py-20 text-white">
+        <div className="mx-auto max-w-6xl px-4">
+          <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Mağazandan gelen bir sipariş nasıl ilerler?</h2>
+          <ol className="mt-12 grid gap-6 md:grid-cols-4">
+            {AKIS.map((a, i) => (
+              <li key={a.b} className="relative rounded-2xl bg-[#17213b]/80 p-5 ring-1 ring-white/10 backdrop-blur-sm">
+                <span className="baslik grid h-10 w-10 place-items-center rounded-full bg-[color:var(--safran)] text-lg font-bold text-[#14201c]">{i + 1}</span>
+                <h3 className="baslik mt-4 text-lg font-semibold">{a.b}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/75">{a.m}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       {/* Fiyatlar */}
       {liste.length > 0 && (
         <section id="fiyatlar" className="scroll-mt-16 border-t border-[color:var(--border)] bg-[color:var(--zemin)] py-20">
@@ -145,7 +146,7 @@ export default async function AnaSayfa() {
                     key={p.id}
                     className={
                       one
-                        ? "relative rounded-3xl bg-[color:var(--murekkep)] p-7 text-white shadow-xl dark:bg-[#26372c] md:-my-3 md:py-10"
+                        ? "relative rounded-3xl bg-[color:var(--murekkep)] p-7 text-white shadow-xl dark:bg-[#202b47] md:-my-3 md:py-10"
                         : "rounded-3xl border border-[color:var(--border)] bg-card p-7"
                     }
                   >

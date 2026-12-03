@@ -83,7 +83,9 @@ export function Vitrin({
       </header>
       <section
         className="my-8 rounded-3xl px-7 py-12 text-white sm:px-12"
-        style={{ background: `linear-gradient(120deg,#101726,${m.renk})` }}
+        style={{ background: ornekGorseller
+          ? 'linear-gradient(90deg, #06112cea, #06112c80 65%, transparent), url("/spor/pace.webp") center 53% / cover'
+          : `linear-gradient(120deg,#101726,${m.renk})` }}
       >
         <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
           {m.ad}

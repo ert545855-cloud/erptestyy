@@ -14,14 +14,15 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
   return (
     <div className="sport-login">
       <section className="sport-login-visual" aria-label="Tempo Spor örnek mağazası">
-        <Image src="/spor/kosu.webp" alt="" fill priority sizes="(min-width: 900px) 54vw, 100vw" />
+        <Image src="/spor/flight.webp" alt="" fill priority sizes="(min-width: 900px) 50vw, 100vw" />
         <div className="sport-login-caption">
-          <p className="sport-collection">Tempo Spor</p>
+          <p className="sport-collection">Tempo <em>Spor</em></p>
           <Link href="/ornek-magaza" className="sport-demo">Örnek mağazayı gez <ArrowUpRight size={17} aria-hidden /></Link>
         </div>
       </section>
       <section className="sport-form">
         <div>
+          <div className="pace-mark" aria-hidden="true"><i /><i /><i /></div>
           <h1 className="baslik">Paneline gir<span aria-hidden>.</span></h1>
           <p className="mt-3 text-muted-foreground">Mağazanı yönetmek için hesabına giriş yap.</p>
           <div className="mt-8">
