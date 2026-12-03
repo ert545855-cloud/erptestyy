@@ -6,9 +6,9 @@ import "./site.css";
 function Logo() {
   return (
     <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#1c1f4a" />
-      <path d="M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z" fill="#5cc8bb" />
-      <circle cx="16" cy="16" r="3.2" fill="#f2a93b" />
+      <rect width="32" height="32" rx="9" fill="#14201c" />
+      <path d="M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z" fill="#c5f85a" />
+      <circle cx="16" cy="16" r="3.2" fill="#ffffff" />
     </svg>
   );
 }
@@ -36,7 +36,7 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
           </Link>
           <Link
             href="/kayit"
-            className="hidden rounded-full bg-[color:var(--safran)] px-4 py-2 text-sm font-semibold text-[#1c1f4a] transition hover:brightness-105 sm:inline-block"
+            className="hidden rounded-full bg-[color:var(--safran)] px-4 py-2 text-sm font-semibold text-[#14201c] transition hover:brightness-105 sm:inline-block"
           >
             Mağazanı kur
           </Link>
