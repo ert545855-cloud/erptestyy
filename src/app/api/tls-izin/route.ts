@@ -12,7 +12,9 @@ export const runtime = "nodejs";
  * sertifika alınır; böylece rastgele alt alanlarla sertifika kotası tüketilemez.
  */
 export async function GET(req: NextRequest) {
-  const alan = (req.nextUrl.searchParams.get("domain") ?? "").toLowerCase();
+  const alan = (req.nextUrl.searchParams.get("domain") ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (!/^[a-z0-9.-]{1,253}$/.test(alan) || alan.includes(".."))
+    return new NextResponse("hayır", { status: 403 });
   const kok = env().ROOT_DOMAIN.split(":")[0]!.toLowerCase();
   if (alan === kok || alan === `www.${kok}` || alan === `admin.${kok}`) return new NextResponse("ok");
   if (!alan.endsWith(`.${kok}`)) {
