@@ -38,10 +38,10 @@ export default async function AnaSayfa() {
             </form>
             <Link href="/ornek-magaza" className="vitrin-baglantisi">Örnek mağazayı gez <ArrowUpRight size={17} aria-hidden /></Link>
           </div>
-          <figure className="afis-sahne">
+          <Link className="afis-sahne" href="/ornek-magaza" aria-label="Form Atölye örnek mağazasını aç">
             <Image unoptimized priority src="/ticaret/vitrin.webp" width={1254} height={1254} alt="Form Atölye mağazasının telefondaki ürün vitrini, barkod etiketi ve kargo paketi" />
-            <figcaption><ShoppingBag size={18} aria-hidden /> Form Atölye <span>Örnek vitrin</span></figcaption>
-          </figure>
+            <span className="vitrin-etiketi"><ShoppingBag size={18} aria-hidden /> Form Atölye <span>Vitrini gez ↗</span></span>
+          </Link>
         </div>
       </section>
 
