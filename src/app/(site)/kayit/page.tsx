@@ -16,7 +16,7 @@ export default async function KayitSayfasi({ searchParams }: { searchParams: Pro
   const e = env();
   const { magaza } = await searchParams;
   return (
-    <div className="grid min-h-[calc(100dvh-4rem)] lg:grid-cols-[1fr_1.1fr]">
+    <div className="grid grid-cols-1 min-h-[calc(100dvh-4rem)] lg:grid-cols-[1fr_1.1fr]">
       <aside className="sport-register relative overflow-hidden px-6 py-10 text-white sm:px-10 lg:py-16">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0e1714] via-[#0e1714]/85 to-transparent" />
         <div className="relative max-w-md">
@@ -37,8 +37,8 @@ export default async function KayitSayfasi({ searchParams }: { searchParams: Pro
           </p>
         </div>
       </aside>
-      <div className="flex justify-center px-4 py-10 sm:px-8 lg:py-16">
-        <div className="w-full max-w-lg">
+      <div className="flex min-w-0 justify-center px-4 py-10 sm:px-8 lg:py-16">
+        <div className="w-full min-w-0 max-w-lg">
           <KayitFormu kokAlan={e.ROOT_DOMAIN} yolModu={e.TENANT_MODE !== "subdomain"} baslangicAdi={magaza?.slice(0, 60)} />
         </div>
       </div>
