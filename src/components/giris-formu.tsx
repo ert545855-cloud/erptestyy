@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,6 +26,8 @@ export function GirisFormu({
   firmalariGetir?: () => Promise<{ girisli: boolean; firmalar: FirmaOgesi[]; admin: string | null }>;
   sifreSifirlamaYolu?: string;
 }) {
+  const [hazir, setHazir] = useState(false);
+  useEffect(() => setHazir(true), []);
   const [hata, setHata] = useState<string | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [liste, setListe] = useState<{ firmalar: FirmaOgesi[]; admin: string | null } | null>(null);
@@ -88,7 +90,7 @@ export function GirisFormu({
   }
 
   return (
-    <form onSubmit={gonder} className="space-y-4" noValidate>
+    <form method="post" onSubmit={gonder} className="space-y-4" noValidate>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       <Alan etiket="E-posta" ad="eposta" hata={f.formState.errors.eposta?.message}>
         <Girdi id="eposta" type="email" autoComplete="email" {...f.register("eposta")} />
@@ -96,7 +98,7 @@ export function GirisFormu({
       <Alan etiket="Şifre" ad="sifre" hata={f.formState.errors.sifre?.message}>
         <Girdi id="sifre" type="password" autoComplete="current-password" {...f.register("sifre")} />
       </Alan>
-      <Dugme type="submit" className="w-full" disabled={bekliyor}>
+      <Dugme type="submit" className="w-full" disabled={!hazir || bekliyor}>
         {bekliyor && <Loader2 className="animate-spin" />} Giriş yap
       </Dugme>
       <p className="text-center text-sm">
