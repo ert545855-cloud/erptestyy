@@ -39,7 +39,7 @@ export default async function OdemeSayfasi({ params, searchParams }: { params: P
               <div className="text-xs text-muted-foreground">{v.l.aciklama ?? "Ödenecek tutar"}</div>
               <div className="mt-1 text-3xl font-bold tabular-nums">{tl(v.l.tutarKurus)}</div>
             </div>
-            {v.l.durum === "odendi" || sonuc === "basarili" ? (
+            {v.l.durum === "odendi" ? (
               <div className="space-y-1 text-center">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
                 <p className="font-medium">Ödemeniz alındı, teşekkür ederiz.</p>
@@ -48,7 +48,7 @@ export default async function OdemeSayfasi({ params, searchParams }: { params: P
             ) : (
               <>
                 {sonuc === "hata" && <p className="text-center text-sm text-destructive">Ödeme tamamlanamadı. Kart bilgilerinizi kontrol edip tekrar deneyin.</p>}
-                <OdemeDugmesi anahtar={anahtar} tutar={tl(v.l.tutarKurus)} />
+                <OdemeDugmesi kimlikGerekli={v.magaza && !v.cari.tcKimlikNo} ilGerekli={v.magaza && !v.cari.il} anahtar={anahtar} tutar={tl(v.l.tutarKurus)} />
                 <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                   <Lock className="h-3.5 w-3.5" /> Kart bilgileriniz iyzico&apos;nun güvenli sayfasında girilir; {v.firma.ad} kart bilginizi görmez.
                 </p>

@@ -45,6 +45,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   }
   if (izinVar(k, "cari")) ogeler.push({ etiket: "Cariler", yol: "/cariler", ikon: "cariler" });
   if (izinVar(k, "satis")) {
+    ogeler.push({ etiket: "Mağazam", yol: "/magaza", ikon: "eticaret" });
     ogeler.push({ etiket: "Satış belgeleri", yol: "/belgeler/satis", ikon: "satis" });
     ogeler.push({ etiket: "Alış belgeleri", yol: "/belgeler/alis", ikon: "alis" });
   }

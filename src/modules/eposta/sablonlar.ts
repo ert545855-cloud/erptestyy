@@ -5,6 +5,7 @@
  */
 
 export type SablonKodu =
+  | "magaza_siparisi"
   | "hos_geldin"
   | "sifre_sifirlama"
   | "kullanici_daveti"
@@ -19,6 +20,11 @@ export type SablonKodu =
   | "entegrasyon_uyari";
 
 export const SISTEM_SABLONLARI: Record<SablonKodu, { ad: string; konu: string; govde: string; degiskenler: string[] }> = {
+  magaza_siparisi: {
+    ad: "Mağaza siparişi", konu: "{{firma}} · {{no}} siparişiniz alındı",
+    govde: "<p>Merhaba {{ad}},</p><p>{{no}} numaralı siparişiniz alındı. Toplam {{tutar}}. Ödeme yöntemi: {{yontem}}.</p><p><a href=\"{{baglanti}}\">{{islem}}</a></p>",
+    degiskenler: ["ad", "no", "tutar", "yontem", "baglanti", "islem"],
+  },
   hos_geldin: {
     ad: "Hoş geldin",
     konu: "{{urun}}'e hoş geldiniz, {{ad}}!",

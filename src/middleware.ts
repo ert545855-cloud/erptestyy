@@ -18,7 +18,7 @@ export const AYRILMIS_ALT_ALANLAR = new Set([
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
   const yol = url.pathname;
   const mod = process.env.TENANT_MODE ?? "subdomain";
@@ -35,6 +35,20 @@ export function middleware(req: NextRequest) {
     url.pathname = hedef;
     return NextResponse.rewrite(url, { request: { headers: basliklar } });
   };
+
+  const gelen = host.split(":")[0]!;
+  const ana = kok.split(":")[0]!;
+  const uygulama = process.env.APP_URL ? new URL(process.env.APP_URL).hostname : ana;
+  if (gelen.includes(".") && gelen !== uygulama && gelen !== ana && !gelen.endsWith(`.${ana}`)) {
+    const { dogrulanmisMagaza } = await import("./app/api/tls-izin/magaza");
+    const firma = await dogrulanmisMagaza(gelen);
+    if (!firma) return new NextResponse("Mağaza bulunamadı", { status: 404 });
+    const vitrin = `/vitrin/${firma}`;
+    if (yol === vitrin || yol.startsWith(`${vitrin}/`)) return devam();
+    if (yol === "/") return yenidenYaz(vitrin);
+    return new NextResponse("Bulunamadı", { status: 404 });
+  }
+  if (yol.startsWith("/vitrin/") || yol.startsWith("/odeme/")) return devam();
 
   // Doğrudan /f/... veya /admin/... erişimini subdomain modunda engelle (tek giriş noktası alt alan)
   if (mod === "single") {
@@ -92,5 +106,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
+  runtime: "nodejs",
   matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest|robots.txt).*)"],
 };

@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 
 const AKIS = [
   { b: "Müşteri sitenden alır", m: "Kendi alan adındaki mağazada kartla öder; iyzico tahsilatı doğrudan senin hesabına geçer." },
-  { b: "Sipariş panele düşer", m: "Cari kart açılır, stok düşer, e-Arşiv faturası hazırlanır. Trendyol ve Hepsiburada siparişleri de aynı listeye gelir." },
-  { b: "Tedarikçiye gider", m: "Dropshipping ürünlerinde sipariş tedarikçine e-postayla iletilir, sen depoya uğramazsın." },
-  { b: "Kargo takip numarası müşteriye", m: "Kargo çıkınca müşteri takip bağlantısını e-postayla alır, sipariş kapanır." },
+  { b: "Sipariş panele düşer", m: "Sipariş ERP satış belgesine kaydedilir, mağazaya ayrılan stok güncellenir ve müşteriye onay e-postası hazırlanır." },
+  { b: "Tedarikçiye gider", m: "Ödenmiş siparişin tedarikçi kalemlerini panelden CJdropshipping’e iletirsin." },
+  { b: "Kargo durumunu takip et", m: "CJ gönderisinin durumunu sorgular, oluşan kargo takip numarasını panelde görürsün." },
 ];
 
 const PAZARYERLERI = ["Trendyol", "Hepsiburada", "N11", "Amazon", "Çiçeksepeti", "Pazarama", "Shopify", "WooCommerce"];
@@ -50,7 +50,7 @@ export default async function AnaSayfa() {
       {/* Akış: gerçek bir sıra olduğu için numaralı */}
       <section id="nasil" className="cini scroll-mt-16 py-20 text-white">
         <div className="mx-auto max-w-6xl px-4">
-          <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Bir sipariş, elini sürmeden böyle kapanır</h2>
+          <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Mağazandan gelen bir sipariş nasıl ilerler?</h2>
           <ol className="mt-12 grid gap-6 md:grid-cols-4">
             {AKIS.map((a, i) => (
               <li key={a.b} className="relative rounded-2xl bg-[#1c1f4a]/80 p-5 ring-1 ring-white/10 backdrop-blur-sm">
@@ -71,7 +71,7 @@ export default async function AnaSayfa() {
             <Store className="h-6 w-6 text-[color:var(--turkuaz)] dark:text-[color:var(--turkuaz-acik)]" />
             <h3 className="baslik mt-3 text-2xl font-bold">Kendi satış siten</h3>
             <p className="mt-2 max-w-md text-muted-foreground">
-              Ürünlerin ERP&apos;den otomatik yayınlanır. Renk, logo ve vitrini seçersin; sepet, kartla ödeme ve sipariş takibi hazır gelir.
+              ERP kataloğundan satacağın ürünleri seçip vitrinde yayınlarsın. Mağaza rengini belirler ve kendi iyzico hesabınla kart ödemesi alırsın.
             </p>
             <div className="mt-6 flex items-end gap-4">
               {[
@@ -99,7 +99,7 @@ export default async function AnaSayfa() {
             <Package className="h-6 w-6 text-[color:var(--turkuaz)] dark:text-[color:var(--turkuaz-acik)]" />
             <h3 className="baslik mt-3 text-xl font-bold">Dropshipping</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Tedarikçinin XML veya CSV listesini bağla, kâr oranını yaz. Ürünler, stok ve fiyatlar düzenli olarak güncellenir.
+              ERP ürününü CJ varyantıyla eşleştir, stok miktarını al ve siparişi panelden tedarikçiye ilet.
             </p>
             <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
               <div className="rounded-xl bg-[color:var(--porselen)] p-3">
