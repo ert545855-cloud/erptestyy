@@ -41,6 +41,7 @@ export default async function AnaSayfa() {
               </label>
               <button className="h-12 rounded-full bg-[color:var(--safran)] px-7 font-semibold text-[#1c1f4a] transition hover:brightness-105">Mağazanı kur</button>
             </form>
+            <Link href="/ornek-magaza" className="mt-4 inline-block font-semibold text-[color:var(--turkuaz)] underline underline-offset-4 dark:text-[color:var(--turkuaz-acik)]">Örnek mağazayı gez</Link>
             <p className="mt-3 text-sm text-muted-foreground">Alan adını kurulumda seçersin; istersen elindeki adresi bağlarsın.</p>
           </div>
           <MagazaSahnesi />

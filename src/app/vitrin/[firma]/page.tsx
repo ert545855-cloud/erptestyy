@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { kiraciIslemi } from "@/db";
 import { firmaBul } from "@/modules/kiraci/baglam";
 import { katalog, magazaBilgisi, satisaAcik } from "@/modules/magaza/katalog";
@@ -12,6 +12,7 @@ export default async function Sayfa({
 }) {
   const { firma } = await params;
   const f = await firmaBul(firma);
+  if (!f && firma === "ornek") redirect("/ornek-magaza");
   if (!f || f.durum !== "aktif") notFound();
   const bilgiler = await kiraciIslemi(
     { firmaId: f.id, kullaniciId: null },

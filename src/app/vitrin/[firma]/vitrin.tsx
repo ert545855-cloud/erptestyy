@@ -14,11 +14,13 @@ export function Vitrin({
   m,
   urunler,
   kart,
+  ornekGorseller,
 }: {
   slug: string;
   m: Magaza;
   urunler: Kart[];
   kart: boolean;
+  ornekGorseller?: Record<string, React.ReactNode>;
 }) {
   const [sepet, setSepet] = useState<Record<string, number>>({});
   const [ara, setAra] = useState("");
@@ -41,7 +43,7 @@ export function Vitrin({
     }));
   }
   async function tamamla(fd: FormData) {
-    if (bekle) return;
+    if (bekle || ornekGorseller) return;
     setBekle(true);
     setMesaj("");
     const key = anahtar || crypto.randomUUID();
@@ -117,7 +119,7 @@ export function Vitrin({
                   className="overflow-hidden rounded-2xl border bg-card"
                 >
                   <div className="grid aspect-[4/3] place-items-center overflow-hidden bg-muted">
-                    {u.resim ? (
+                    {ornekGorseller?.[u.id] ?? (u.resim ? (
                       <img
                         alt={u.ad}
                         src={u.resim}
@@ -126,7 +128,7 @@ export function Vitrin({
                       />
                     ) : (
                       <Package size={42} className="text-muted-foreground" />
-                    )}
+                    ))}
                   </div>
                   <div className="space-y-3 p-5">
                     <h3 className="text-xl font-semibold">{u.ad}</h3>
@@ -201,7 +203,12 @@ export function Vitrin({
               </span>
             </div>
           ))}
-          {secili.length > 0 && (
+          {ornekGorseller && <div className="space-y-3">
+            {secili.length > 0 && <strong className="flex justify-between">Toplam <span>{tl(toplam)}</span></strong>}
+            <p className="text-sm text-muted-foreground">Bu örnek vitrinde sepeti deneyebilirsiniz. Gerçek sipariş ve ödeme alınmaz.</p>
+            <a href="/kayit" className="block rounded-xl bg-teal-800 p-3 text-center font-semibold text-white">Kendi mağazamı aç</a>
+          </div>}
+          {secili.length > 0 && !ornekGorseller && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
