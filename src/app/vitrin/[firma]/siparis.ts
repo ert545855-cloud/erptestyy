@@ -36,7 +36,10 @@ const siparis = z.object({
       }),
     )
     .min(1)
-    .max(50),
+    .max(50)
+    .refine((kalemler) => new Set(kalemler.map((kalem) => kalem.id)).size === kalemler.length, {
+      message: "Aynı ürün sepette birden fazla kez gönderilemez.",
+    }),
 });
 export async function siparisVer(slug: string, veri: unknown) {
   try {
