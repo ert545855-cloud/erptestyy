@@ -41,13 +41,20 @@ export default async function Panel({
     }>(sql`select b.id,b.belge_no as no,s.ad,b.genel_toplam_kurus as toplam,s.odeme_yontemi as yontem,o.durum from erp.magaza_siparisleri s
     join erp.belgeler b on b.id=s.belge_id left join erp.odeme_linkleri o on o.id=s.odeme_linki_id order by s.created_at desc limit 50`),
   }));
+  const ayarlar = [
+    { ikon: Globe, ad: "Alan adı", yol: "/magaza/alan", goster: izinVar(k, "ayarlar", "duzenle") },
+    { ikon: Truck, ad: "Dropshipping", yol: "/magaza/tedarik", goster: izinVar(k, "ayarlar", "duzenle") && izinVar(k, "satis", "duzenle") },
+    { ikon: CreditCard, ad: "Ödeme ayarları", yol: "/eklentiler/baglanti/iyzico", goster: izinVar(k, "eklentiler") },
+    { ikon: Mail, ad: "E-posta ayarları", yol: "/ayarlar/eposta", goster: izinVar(k, "ayarlar") },
+  ].filter(a => a.goster);
+  const odemeDurumu: Record<string, string> = { bekliyor: "Ödeme bekleniyor", odendi: "Ödendi", iptal: "İptal", suresi_doldu: "Süresi doldu" };
   const box = "rounded-2xl border bg-card p-5";
   const inp = "w-full rounded-lg border px-3 py-2 bg-background";
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-950 p-7 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-l-8 border-l-[#dffa20] bg-linear-to-br from-[#11152d] to-[#243c9c] p-7 text-white">
         <div>
-          <Store />
+          <div className="flex items-center gap-2 text-sm font-medium text-[#dffa20]"><Store size={18} /> Mağaza yönetimi</div>
           <h1 className="mt-4 text-3xl font-bold">{m?.ad || "Mağazam"}</h1>
           <p className="mt-2 text-slate-300">
             {m?.yayinda ? "Mağaza yayında" : "Mağaza taslak halinde"}
@@ -77,27 +84,19 @@ export default async function Panel({
           </div>
         ))}
       </section>
-      <nav className="grid gap-3 sm:grid-cols-4">
-        {[
-          [Globe, "Alan adı", "/magaza/alan"],
-          [Truck, "Dropshipping", "/magaza/tedarik"],
-          [CreditCard, "Ödeme ayarları", "/eklentiler/baglanti/iyzico"],
-          [Mail, "E-posta ayarları", "/ayarlar/eposta"],
-        ].map(([icon, ad, url]) => {
-          const Icon = icon as typeof Globe;
-          return (
-            <Link
-              key={String(url)}
-              className={box + " flex items-center gap-3 font-semibold"}
-              href={k.taban + url}
-            >
-              <Icon size={20} />
-              {String(ad)}
-            </Link>
-          );
-        })}
+      <nav aria-label="Mağaza bölümleri" className="flex flex-wrap gap-2 rounded-xl border bg-card p-2">
+        {[["siparisler", "Son siparişler"], ["vitrin", "Vitrin ayarları"], ["katalog", "Ürün kataloğu"]].map(([id, ad]) =>
+          <a key={id} href={`#${id}`} className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-accent">{ad}</a>
+        )}
       </nav>
-      <section className={box}>
+      {ayarlar.length > 0 && <nav aria-label="Mağaza bağlantıları" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {ayarlar.map(({ ikon: Icon, ad, yol }) =>
+          <Link key={yol} className="flex items-center gap-3 rounded-xl border bg-card p-4 font-semibold hover:border-primary" href={k.taban + yol}>
+            <Icon size={20} className="text-primary" />{ad}
+          </Link>
+        )}
+      </nav>}
+      <section id="siparisler" className={box + " scroll-mt-24"}>
         <h2 className="mb-3 text-xl font-semibold">Son siparişler</h2>
         {!siparisler.length && <p>Henüz mağaza siparişi yok.</p>}
         {siparisler.map((s) => (
@@ -109,13 +108,13 @@ export default async function Panel({
             <b>{s.no}</b>
             <span>{s.ad}</span>
             <span>
-              {s.yontem === "kart" ? "Kart · " + s.durum : "Kapıda ödeme"}
+              {s.yontem === "kart" ? "Kart · " + (odemeDurumu[s.durum ?? ""] ?? "Durum bilinmiyor") : "Kapıda ödeme"}
             </span>
             <strong>{tl(s.toplam)}</strong>
           </Link>
         ))}
       </section>
-      <section className={box}>
+      <section id="vitrin" className={box + " scroll-mt-24"}>
         <h2 className="mb-4 text-xl font-semibold">Vitrin ayarları</h2>
         <form action={magazaKaydet}>
           <fieldset disabled={!yaz} className="grid gap-4 md:grid-cols-2">
@@ -162,7 +161,7 @@ export default async function Panel({
           </fieldset>
         </form>
       </section>
-      <section className={box}>
+      <section id="katalog" className={box + " scroll-mt-24"}>
         <h2 className="text-xl font-semibold">Satışa açılan ürünler</h2>
         <p className="my-2 text-sm text-muted-foreground">
           Her ürün için mağazaya ayırdığınız adedi girin. Tedarikçiye bağlı

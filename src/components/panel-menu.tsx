@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -85,6 +85,22 @@ export function PanelMenu({
   hizliIslemler?: { etiket: string; yol: string }[];
 }) {
   const [acik, setAcik] = useState(false);
+  const cekmece = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!acik) return;
+    const pencere = cekmece.current;
+    pencere?.showModal();
+    const eski = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const genis = window.matchMedia("(min-width: 64rem)");
+    const kapat = () => { if (genis.matches) setAcik(false); };
+    genis.addEventListener("change", kapat);
+    return () => {
+      pencere?.close();
+      document.body.style.overflow = eski;
+      genis.removeEventListener("change", kapat);
+    };
+  }, [acik]);
   const [paletAcik, setPaletAcik] = useState(false);
   const [ince, setInce] = useState(false);
   useEffect(() => {
@@ -101,46 +117,57 @@ export function PanelMenu({
   // Birden çok öğe eşleşirse (/eklentiler ve /eklentiler/kanal/trendyol) en uzun yol aktif sayılır
   const eslesir = (y: string) => (y === "/" ? goreli === "/" : goreli === y || goreli.startsWith(`${y}/`) || goreli.startsWith(`${y}?`));
   const aktifYol = ogeler.map((o) => o.yol).filter(eslesir).sort((a, b) => b.length - a.length)[0];
+  const bolumler = [
+    { ad: "Çalışma alanı", ikonlar: ["panel", "pos", "eticaret", "hazirlik", "satis", "alis"] },
+    { ad: "Operasyon", ikonlar: ["urunler", "stok", "cariler", "kasa", "ariza", "bakim", "web"] },
+    { ad: "Raporlama ve yönetim", ikonlar: ["raporlar", "analiz", "asistan", "bildirimler", "eklentiler", "ayarlar", "abonelik", "admin"] },
+  ];
   const menu = (
     <nav className="flex flex-col gap-0.5 p-3">
-      {ogeler.map((o) => {
-        const Ikon = IKONLAR[o.ikon];
-        const aktif = o.yol === aktifYol;
-        return (
-          <Link
-            key={o.yol + o.etiket}
-            href={o.mutlak ? o.yol : `${taban}${o.yol}`}
-            onClick={() => setAcik(false)}
-            aria-current={aktif ? "page" : undefined}
-            className={cn(
-              "relative flex items-center gap-3 px-3 py-2 text-sm transition-colors",
-              cam ? "rounded-xl" : "rounded-md",
-              aktif
-                ? cam
-                  ? "bg-primary/15 font-medium text-foreground shadow-[inset_0_1px_0_var(--cam-cizgi)]"
-                  : "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            {cam && aktif && (
-              // Aktif öğeyi işaretleyen ışık şeridi
-              <span aria-hidden className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_14px_2px_var(--primary)]" />
-            )}
-            <Ikon className={cn("h-4 w-4", cam && aktif && "text-primary")} />
-            <span className="flex-1">{o.etiket}</span>
-            {!!o.rozet && (
-              <span className={cn("rounded-full px-1.5 text-xs", aktif && !cam ? "bg-primary-foreground/20" : "bg-primary/15 text-primary")}>
-                {o.rozet}
-              </span>
-            )}
-          </Link>
-        );
+      {bolumler.map((bolum) => {
+        const satirlar = ogeler.filter(o => bolum.ikonlar.includes(o.ikon));
+        if (!satirlar.length) return null;
+        return <div key={bolum.ad} className="mb-3">
+          <p className="mb-1 px-3 text-xs font-semibold text-muted-foreground">{bolum.ad}</p>
+          {satirlar.map((o) => {
+            const Ikon = IKONLAR[o.ikon];
+            const aktif = o.yol === aktifYol;
+            return (
+              <Link
+                key={o.yol + o.etiket}
+                href={o.mutlak ? o.yol : `${taban}${o.yol}`}
+                onClick={() => setAcik(false)}
+                aria-current={aktif ? "page" : undefined}
+                className={cn(
+                  "relative flex items-center gap-3 px-3 py-2 text-sm transition-colors",
+                  cam ? "rounded-xl" : "rounded-md",
+                  aktif
+                    ? cam
+                      ? "bg-primary/15 font-medium text-foreground shadow-[inset_0_1px_0_var(--cam-cizgi)]"
+                      : "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                {cam && aktif && (
+                  // Aktif öğeyi işaretleyen ışık şeridi
+                  <span aria-hidden className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_14px_2px_var(--primary)]" />
+                )}
+                <Ikon className={cn("h-4 w-4", cam && aktif && "text-primary")} />
+                <span className="flex-1">{o.etiket}</span>
+                {!!o.rozet && (
+                  <span className={cn("rounded-full px-1.5 text-xs", aktif && !cam ? "bg-primary-foreground/20" : "bg-primary/15 text-primary")}>
+                    {o.rozet}
+                  </span>
+                )}
+              </Link>
+            );
+          })}</div>;
       })}
     </nav>
   );
 
   const marka = (
-    <Link href={`${taban}/`} className={cn("flex h-16 items-center gap-2 px-5 font-semibold", !cam && "border-b")}>
+    <Link href={`${taban}/`} onClick={() => setAcik(false)} className={cn("flex h-16 items-center gap-2 px-5 font-semibold", !cam && "border-b")}>
       {logoUrl ? (
         <img src={logoUrl} alt="" className="h-8 max-w-32 object-contain" />
       ) : (
@@ -183,14 +210,10 @@ export function PanelMenu({
   ];
 
   const mobilMenu = acik && (
-    <div className="fixed inset-0 z-40 lg:hidden">
-      <div className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
-      <aside
-        className={cn(
-          "absolute inset-y-0 left-0 flex w-72 flex-col shadow-xl",
-          cam ? "cam-yuzey m-2 rounded-3xl border bg-popover" : "bg-background",
-        )}
-      >
+    <dialog ref={cekmece} aria-label="Panel menüsü" onCancel={() => setAcik(false)}
+      onClick={(e) => { if (e.target === e.currentTarget) setAcik(false); }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent text-foreground backdrop:bg-black/45">
+      <aside className="flex h-full w-72 max-w-[90vw] flex-col border-r bg-card shadow-xl">
         <div className="flex items-center justify-between pr-3">
           {marka}
           <button onClick={() => setAcik(false)} aria-label="Menüyü kapat" className="p-2">
@@ -200,7 +223,7 @@ export function PanelMenu({
         <div className="flex-1 overflow-y-auto">{menu}</div>
         {alt}
       </aside>
-    </div>
+    </dialog>
   );
 
   if (cam) {
@@ -272,13 +295,15 @@ export function PanelMenu({
       </aside>
 
       {mobilMenu}
+      <KomutPaleti ogeler={komutlar} acik={paletAcik} setAcik={setPaletAcik} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur lg:hidden yazdirma-gizle">
-          <button onClick={() => setAcik(true)} aria-label="Menüyü aç" className="-ml-1 p-1">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur yazdirma-gizle">
+          <button onClick={() => setAcik(true)} aria-label="Menüyü aç" className="-ml-1 p-2 lg:hidden">
             <Menu className="h-5 w-5" />
           </button>
-          <span className="truncate font-semibold">{firmaAdi}</span>
+          <span className="truncate font-semibold">{ogeler.find(o => o.yol === aktifYol)?.etiket ?? firmaAdi}</span>
+          <button type="button" onClick={() => setPaletAcik(true)} className="ml-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"><Search size={16} /> Panelde ara</button>
         </header>
         {ustBant}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>

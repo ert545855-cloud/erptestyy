@@ -72,11 +72,11 @@ export function CiroGrafigi({ veri }: { veri: { ay: string; ciro: number }[] }) 
               const ay = Number(v.ay.slice(5, 7)) - 1;
               const n = noktalar[i]!;
               return (
-                <div key={v.ay} className="group relative flex-1">
+                <div key={v.ay} className="group relative flex-1" tabIndex={0}>
                   <span className="absolute inset-y-0 left-1/2 w-px bg-primary/0 transition group-hover:bg-primary/40" />
                   <span
-                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border bg-popover px-2 py-1 text-xs opacity-0 shadow-lg transition group-hover:opacity-100"
-                    style={{ left: "50%", top: `calc(${n[1]}% - 8px)` }}
+                    className="pointer-events-none absolute z-10 -translate-y-full whitespace-nowrap rounded-lg border bg-popover px-2 py-1 text-xs opacity-0 shadow-lg transition group-hover:opacity-100 group-focus:opacity-100"
+                    style={{ ...(i < veri.length / 2 ? { left: "0" } : { right: "0" }), top: `calc(${n[1]}% - 8px)` }}
                   >
                     {AYLAR[ay]} {v.ay.slice(0, 4)} · <b className="tabular-nums">{tl(v.ciro)}</b>
                   </span>

@@ -111,7 +111,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
   }
   if (izinVar(k, "stok", "olustur")) hizli.push({ etiket: "Yeni ürün", yol: "/urunler/yeni" });
   if (izinVar(k, "cari", "olustur")) hizli.push({ etiket: "Yeni cari", yol: "/cariler/yeni" });
-  if (k.odemeBekliyor) hizli.length = 0;
+  if (k.odemeBekliyor || k.saltOkunur) hizli.length = 0;
 
   return (
     <>

@@ -14,7 +14,6 @@ import {
   KartAdi,
   KartBaslik,
   KartIcerik,
-  SayfaBasligi,
   Rozet,
 } from "@/components/ui";
 import { tl, miktarYazi } from "@/lib/para";
@@ -172,15 +171,18 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
 
   return (
     <>
-      <SayfaBasligi baslik={`Merhaba, ${k.kullanici.ad.split(" ")[0]}`} aciklama={`${k.firma.ad} · ${tarihYazi(new Date())}`}>
-        {izinVar(k, "ariza", "olustur") && <DugmeBaglanti href={`${t}/ariza/yeni`}>Yeni arıza kaydı</DugmeBaglanti>}
-        {izinVar(k, "satis", "olustur") && izinVar(k, "stok") && <DugmeBaglanti href={`${t}/pos`} tur={izinVar(k, "ariza", "olustur") ? "cerceve" : "ana"}>Hızlı satış</DugmeBaglanti>}
-        {izinVar(k, "stok", "olustur") && (
-          <DugmeBaglanti href={`${t}/urunler/yeni`} tur="cerceve">
-            Ürün ekle
-          </DugmeBaglanti>
-        )}
-      </SayfaBasligi>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-2xl border-l-4 border-l-[#dffa20] bg-[#11172c] px-5 py-6 text-white sm:px-7">
+        <div className="min-w-0">
+          <p className="mb-2 break-words text-sm text-slate-300">{k.firma.ad} · {tarihYazi(new Date())}</p>
+          <h1 className="break-words text-3xl font-semibold tracking-tight">Merhaba, {k.kullanici.ad.split(" ")[0]}</h1>
+        </div>
+        <div className="flex flex-wrap gap-2 yazdirma-gizle">
+          {izinVar(k, "satis") && <DugmeBaglanti href={`${t}/magaza`} className="bg-[#dffa20] text-slate-950 hover:bg-[#eaff74]">Mağazamı yönet</DugmeBaglanti>}
+          {!k.saltOkunur && izinVar(k, "satis", "olustur") && izinVar(k, "stok") && <DugmeBaglanti href={`${t}/pos`} className="bg-white/15 text-white hover:bg-white/25">Hızlı satış</DugmeBaglanti>}
+          {!k.saltOkunur && izinVar(k, "stok", "olustur") && <DugmeBaglanti href={`${t}/urunler/yeni`} className="bg-white/15 text-white hover:bg-white/25">Ürün ekle</DugmeBaglanti>}
+          {!k.saltOkunur && izinVar(k, "ariza", "olustur") && <DugmeBaglanti href={`${t}/ariza/yeni`} className="bg-white/15 text-white hover:bg-white/25">Yeni arıza kaydı</DugmeBaglanti>}
+        </div>
+      </header>
 
       {ao && (
         <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
