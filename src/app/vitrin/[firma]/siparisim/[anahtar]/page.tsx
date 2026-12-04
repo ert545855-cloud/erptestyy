@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "drizzle-orm";
@@ -56,7 +57,7 @@ export default async function Siparisim({
   }
   return (
     <main className="mx-auto max-w-xl space-y-5 p-5">
-      <h1 className="text-3xl font-bold">Siparişim · {rows[0]!.no}</h1>
+      <Link className="inline-block rounded-lg border p-2" href={"/vitrin/"+firma}>← Mağazaya dön</Link><h1 className="text-3xl font-bold">Siparişim · {rows[0]!.no}</h1>
       {rows.map((r) => (
         <article className="space-y-3 rounded-xl border p-4" key={r.id}>
           <h2>

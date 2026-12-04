@@ -70,7 +70,7 @@ export async function tedarikIsle(form: FormData) {
         const { token } = await hesap(tx);
         const stok = await stokOku(token, vid);
         const rows =
-          await tx.execute(sql`update erp.magaza_urunleri set onceki_stok=tedarik_stok,tedarik_ref=${vid},
+          await tx.execute(sql`update erp.magaza_urunleri set kaynak_tarih=now(),onceki_stok=tedarik_stok,tedarik_ref=${vid},
           tedarik_stok=greatest(0,${stok}::int - (select coalesce(sum(l.miktar),0)
           from erp.magaza_kalemleri l join erp.belgeler b on b.firma_id=l.firma_id and b.id=l.belge_id
           left join erp.cj_gonderileri g on g.firma_id=l.firma_id and g.belge_id=l.belge_id

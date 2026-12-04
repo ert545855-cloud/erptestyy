@@ -1,3 +1,4 @@
+import {PanelGeri} from "@/components/panel-geri";
 import Link from "next/link";
 import { env } from "@/lib/env";
 import { TemaDugmesi } from "@/components/istemci";
@@ -12,7 +13,7 @@ export default async function AdminYerlesimi({ children }: { children: React.Rea
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b bg-sidebar/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 text-sm">
-          <span className="shrink-0 font-semibold">
+          <PanelGeri taban={t}/><span className="shrink-0 font-semibold">
             Süper Admin
             <span className="hidden font-normal text-muted-foreground sm:inline"> · SwipeVerse</span>
           </span>

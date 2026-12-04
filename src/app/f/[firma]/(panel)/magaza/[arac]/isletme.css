@@ -46,3 +46,9 @@
 .isletme :disabled {
   opacity: 0.65;
 }
+
+.vitrin-editor{display:grid;align-items:start;gap:1rem}
+.vitrin-kontroller,.vitrin-onizleme{min-width:0}
+.vitrin-onizleme{padding:.5rem;border:1px solid var(--border);border-radius:1.2rem;background:var(--muted)}
+.vitrin-kontroller button:last-of-type:not([aria-label]){min-height:2.5rem}
+@media(min-width:900px){.vitrin-editor{grid-template-columns:minmax(15rem,1fr) minmax(0,2fr)}.vitrin-onizleme{position:sticky;top:4.5rem}}

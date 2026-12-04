@@ -1,3 +1,4 @@
+import {tl} from "@/lib/para";
 import { kiraciGetir, kiraciOku, sayfaIzni } from "@/modules/kiraci/baglam";
 import { denetimListesi } from "@/modules/ayarlar/servis";
 import { Dugme, Rozet, SayfaBasligi, Secim, Tablo, TB, TBaslik, TGovde, TH, TSatir } from "@/components/ui";
@@ -55,8 +56,8 @@ export default async function Denetim({ params, searchParams }: { params: Promis
               <TH>{EYLEM[d.eylem] ?? d.eylem}</TH>
               <TH className="text-xs">{d.tablo}</TH>
               <TH className="max-w-md text-xs text-muted-foreground">
-                {d.eski != null && <span className="block line-through opacity-70">{ozet(d.eski)}</span>}
-                <span className="block">{ozet(d.yeni)}</span>
+                {d.eski != null && <span className="block line-through opacity-70">{d.tablo==="urunler"&&"satis_fiyati_kurus" in Object(d.eski)?"Satış fiyatı "+tl(Number((d.eski as Record<string,unknown>).satis_fiyati_kurus))+" · "+ozet(d.eski):ozet(d.eski)}</span>}
+                <span className="block">{d.tablo==="urunler"&&"satis_fiyati_kurus" in Object(d.yeni)?"Satış fiyatı "+tl(Number((d.yeni as Record<string,unknown>).satis_fiyati_kurus))+" · "+ozet(d.yeni):ozet(d.yeni)}</span>
               </TH>
             </TSatir>
           ))}

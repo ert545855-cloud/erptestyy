@@ -80,6 +80,7 @@ export default async function UrunDetay({ params }: { params: Promise<{ firma: s
               id: u.urun.id,
               ad: u.urun.ad,
               stokKodu: u.urun.stokKodu,
+              raf:u.urun.raf??"",varyant:u.urun.varyant??"",
               barkod: u.urun.barkod ?? "",
               kategoriId: u.urun.kategoriId ?? "",
               birimId: u.urun.birimId,

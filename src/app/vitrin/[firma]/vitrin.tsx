@@ -214,7 +214,7 @@ export function Vitrin({
           {ornekGorseller && <div className="space-y-3">
             {secili.length > 0 && <strong className="flex justify-between">Toplam <span>{tl(toplam)}</span></strong>}
             <p className="text-sm text-muted-foreground">Bu örnek vitrinde sepeti deneyebilirsiniz. Gerçek sipariş ve ödeme alınmaz.</p>
-            <a href="/kayit" className="block rounded-xl bg-teal-800 p-3 text-center font-semibold text-white">Kendi mağazamı aç</a>
+            {!slug && <a href="/kayit" className="block rounded-xl bg-teal-800 p-3 text-center font-semibold text-white">Kendi mağazamı aç</a>}
           </div>}
           {secili.length > 0 && !ornekGorseller && (
             <form

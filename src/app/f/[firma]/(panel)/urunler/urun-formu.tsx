@@ -75,6 +75,8 @@ export function UrunFormu({
           <Alan etiket="Stok kodu" ad="stokKodu" hata={e.stokKodu?.message}>
             <Girdi id="stokKodu" placeholder="Boş bırakırsanız otomatik verilir" {...f.register("stokKodu")} />
           </Alan>
+          <Alan etiket="Raf konumu" ad="raf"><Girdi id="raf" maxLength={100} {...f.register("raf")}/></Alan>
+          <Alan etiket="Varyant (renk, beden)" ad="varyant"><Girdi id="varyant" maxLength={150} {...f.register("varyant")}/></Alan>
           <Alan etiket="Barkod" ad="barkod" hata={e.barkod?.message}>
             <div className="flex gap-2">
               <Girdi id="barkod" inputMode="numeric" {...f.register("barkod")} />

@@ -1,12 +1,13 @@
+import { Toplu } from "./toplu";
 import { KayitFormu } from "./kayit-formu";
 import { sql } from "drizzle-orm";
 import type { Tx } from "@/db";
 import { tl } from "@/lib/para";
 import { fiyatKaydet } from "./actions";
 
-export async function Uyarilar({ tx, yaz }: { tx: Tx; yaz: boolean }) {
+export async function Uyarilar({ tx, yaz,kimlik }: { tx: Tx; yaz: boolean;kimlik:string }) {
   const rows = await tx.execute<{
-    id: string;
+    kaynak:string|null; tarih:string|null; id: string;
     ad: string;
     fiyat: number;
     maliyet: number | null;
@@ -18,7 +19,7 @@ export async function Uyarilar({ tx, yaz }: { tx: Tx; yaz: boolean }) {
     dahil: boolean;
     oran: number;
   }>(sql`
-    select u.id,u.ad,u.satis_fiyati_kurus fiyat,u.kdv_dahil dahil,k.oran,m.hedef,
+    select m.kaynak,to_char(m.kaynak_tarih at time zone 'Europe/Istanbul','DD.MM.YYYY HH24:MI') tarih,u.id,u.ad,u.satis_fiyati_kurus fiyat,u.kdv_dahil dahil,k.oran,m.hedef,
     coalesce(m.kaynak_maliyet,nullif(round(u.alis_fiyati_kurus/(case when u.kdv_dahil then 1+k.oran/100.0 else 1 end)),0)) maliyet,
     m.onceki_stok eski,m.onceki_maliyet onceki,m.kaynak_maliyet son,coalesce(m.kaynak_stok,m.tedarik_stok) stok
     from erp.magaza_urunleri m join erp.urunler u on u.id=m.urun_id join erp.kdv_oranlari k on k.id=u.kdv_orani_id
@@ -29,6 +30,7 @@ export async function Uyarilar({ tx, yaz }: { tx: Tx; yaz: boolean }) {
         Ürün marjı KDV hariç satış fiyatı ve alış maliyetiyle hesaplanır.
         Buradaki fiyat değişiklikleri ERP satış fiyatına da uygulanır.
       </p>
+      {yaz&&rows.length>0&&<Toplu kimlik={kimlik} urunler={rows.map(({id,ad,fiyat,maliyet})=>({id,ad,fiyat,maliyet}))}/>}
       {!rows.length && (
         <p>
           Uyarı almak için bir tedarikçi kataloğu yükleyin veya CJ varyantı
@@ -43,7 +45,7 @@ export async function Uyarilar({ tx, yaz }: { tx: Tx; yaz: boolean }) {
             : null;
         return (
           <article className="isletme-kart" key={r.id}>
-            <h2>{r.ad}</h2>
+            <h2>{r.ad}</h2><small>{r.kaynak??"CJ Dropshipping"} · {r.tarih ? "Son katalog güncellemesi "+r.tarih+" (TSİ)" : "Güncelleme zamanı kayıtlı değil"}</small>
             <strong>
               {marj === null
                 ? "Maliyet veya fiyat eksik"

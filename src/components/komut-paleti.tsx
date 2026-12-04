@@ -47,7 +47,11 @@ export function KomutPaleti({ ogeler, acik, setAcik }: { ogeler: KomutOgesi[]; a
 
   const sonuc = useMemo(() => {
     const q = anahtar(sorgu.trim());
-    return q ? ogeler.filter((o) => anahtar(o.etiket).includes(q)) : ogeler;
+    if (!q) return ogeler;
+    const liste=ogeler.filter(o=>anahtar(o.etiket).includes(q));
+    const masa=ogeler.find(o=>o.yol.endsWith("/siparis-masasi"));
+    if(masa) liste.push({grup:"Siparişler",etiket:"Siparişlerde ara · "+sorgu,yol:masa.yol+"?ara="+encodeURIComponent(sorgu.trim())});
+    return liste;
   }, [ogeler, sorgu]);
 
   if (!acik) return null;
@@ -86,7 +90,7 @@ export function KomutPaleti({ ogeler, acik, setAcik }: { ogeler: KomutOgesi[]; a
                 setAcik(false);
               }
             }}
-            placeholder="Sayfa veya işlem ara…"
+            placeholder="Sipariş, takip no veya sayfa ara…"
             className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             aria-label="Ara"
           />

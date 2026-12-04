@@ -41,6 +41,8 @@ export const urunSemasi = z.object({
   id: opsiyonelUuid,
   ad: z.string().trim().min(2, "Ürün adı en az 2 karakter olmalı").max(200, "Ürün adı çok uzun"),
   /** Boş bırakılırsa otomatik verilir (URN-00001…) */
+  raf: z.string().trim().max(100).optional(),
+  varyant: z.string().trim().max(150).optional(),
   stokKodu: z.string().trim().max(50, "Stok kodu en fazla 50 karakter").default(""),
   barkod: z
     .string()

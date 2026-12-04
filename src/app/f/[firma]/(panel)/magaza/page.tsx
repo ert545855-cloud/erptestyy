@@ -66,14 +66,14 @@ export default async function Panel({
             {m?.yayinda ? "Mağaza yayında" : "Mağaza taslak halinde"}
           </p>
         </div>
-        {m?.yayinda && (
+        <div className="flex flex-wrap gap-2">{yaz&&<Link className="rounded-lg bg-[#dffa20] px-4 py-2 font-semibold text-slate-950" href={k.taban+"/magaza/tasarim"}>Web sitesini düzenle</Link>}{m?.yayinda && (
           <a
             href={env().APP_URL + "/vitrin/" + firma}
             className="rounded-lg bg-white px-4 py-2 text-slate-900"
           >
             Vitrini aç
           </a>
-        )}
+        )}</div>
       </header>
       <section aria-label="Mağaza özeti" className="grid gap-3 sm:grid-cols-3">
         {[

@@ -87,6 +87,8 @@ export const urunler = erp.table(
     firmaId: firmaId(),
     ad: text("ad").notNull(),
     stokKodu: text("stok_kodu").notNull(),
+    raf: text("raf"),
+    varyant: text("varyant"),
     barkod: text("barkod"),
     kategoriId: uuid("kategori_id").references(() => kategoriler.id),
     birimId: uuid("birim_id")

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PanelGeri } from "./panel-geri";
 import { usePathname } from "next/navigation";
 import {
   TrendingUp,
@@ -249,7 +250,7 @@ export function PanelMenu({
               <button onClick={() => setAcik(true)} aria-label="Menüyü aç" className="rounded-full p-2 hover:bg-accent lg:hidden">
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="truncate pl-1 font-semibold lg:hidden">{firmaAdi}</span>
+              <PanelGeri taban={taban} /><span className="truncate pl-1 font-semibold lg:hidden">{firmaAdi}</span>
               <button
                 type="button"
                 onClick={() => setPaletAcik(true)}
@@ -302,7 +303,7 @@ export function PanelMenu({
           <button onClick={() => setAcik(true)} aria-label="Menüyü aç" className="-ml-1 p-2 lg:hidden">
             <Menu className="h-5 w-5" />
           </button>
-          <span className="truncate font-semibold">{ogeler.find(o => o.yol === aktifYol)?.etiket ?? firmaAdi}</span>
+          <PanelGeri taban={taban} /><span className="truncate font-semibold">{ogeler.find(o => o.yol === aktifYol)?.etiket ?? firmaAdi}</span>
           <button type="button" onClick={() => setPaletAcik(true)} className="ml-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"><Search size={16} /> Panelde ara</button>
         </header>
         {ustBant}

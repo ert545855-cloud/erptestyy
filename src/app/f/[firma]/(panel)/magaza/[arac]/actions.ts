@@ -35,12 +35,19 @@ export async function tasarimYayinla(veri: unknown) {
     kapak: resim,
     koleksiyonlar: z.array(z.string().max(200)).max(500),
   });
-  const g = tasarim.parse(veri);
+  const { ad, aciklama, renk, ...g } = tasarim
+    .extend({
+      ad: z.string().trim().min(2).max(100),
+      aciklama: z.string().trim().max(600),
+      renk: z.string().regex(/^#[0-9a-f]{6}$/i),
+    })
+    .parse(veri);
   await kiraciIslemiYap("ayarlar", "duzenle", async (tx, k) => {
     islemIzni(k, "satis", "goruntule");
-    await tx.execute(sql`insert into erp.magazalar(firma_id,ad,tasarim) values(${k.firma.id},${k.firma.ad},${JSON.stringify(g)}::text::jsonb)
-      on conflict(firma_id) do update set tasarim=excluded.tasarim`);
+    await tx.execute(sql`insert into erp.magazalar(firma_id,ad,aciklama,renk,tasarim) values(${k.firma.id},${ad},${aciklama},${renk},${JSON.stringify(g)}::text::jsonb)
+      on conflict(firma_id) do update set ad=excluded.ad,aciklama=excluded.aciklama,renk=excluded.renk,tasarim=excluded.tasarim`);
   });
+  revalidatePath("/f/[firma]/magaza", "page");
   revalidatePath("/vitrin/[firma]", "page");
 }
 
@@ -137,7 +144,7 @@ export async function iadeIsle(fd: FormData) {
 }
 
 export async function katalogAktar(fd: FormData) {
-  const { katalogOku, eslemeSemasi } = await import(
+  const { katalogIncele, eslemeSemasi } = await import(
     "@/modules/magaza/tedarik/katalog-dosyasi"
   );
   const ad = z.string().trim().min(1).max(100).parse(fd.get("ad"));
@@ -152,7 +159,12 @@ export async function katalogAktar(fd: FormData) {
     return await kiraciIslemiYap("stok", "duzenle", async (tx, k) => {
       islemIzni(k, "ayarlar", "duzenle");
       const esleme = eslemeSemasi.parse(Object.fromEntries(fd));
-      const gelen = await katalogOku(await f.text(), esleme);
+      const { gecerli: gelen, hatalar } = await katalogIncele(
+        await f.text(),
+        esleme,
+      );
+      let degisen = 0,
+        ayni = 0;
       const satirlar: { kod: string; degisim: string }[] = [];
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${k.firma.id + "katalog"},0))`,
@@ -168,6 +180,14 @@ export async function katalogAktar(fd: FormData) {
           sql`select u.id,m.kaynak,m.kaynak_stok,m.kaynak_maliyet,m.tedarik_ref from erp.urunler u left join erp.magaza_urunleri m on m.urun_id=u.id where u.stok_kodu=${r.kod} and u.aktif and u.deleted_at is null`,
         );
         if (!u || u.tedarik_ref || (u.kaynak && u.kaynak !== ad)) {
+          hatalar.push({
+            kod: r.kod,
+            fiyat: r.fiyat,
+            stok: String(r.stok),
+            neden: u
+              ? "Başka tedarikçiyle eşleşmiş"
+              : "ERP stok kodu bulunamadı",
+          });
           satirlar.push({
             kod: r.kod,
             degisim: u
@@ -176,8 +196,15 @@ export async function katalogAktar(fd: FormData) {
           });
           continue;
         }
-        if (u.kaynak_stok === r.stok && u.kaynak_maliyet === r.maliyet)
+        if (u.kaynak_stok === r.stok && u.kaynak_maliyet === r.maliyet) {
+          ayni++;
+          if (uygula)
+            await tx.execute(
+              sql`update erp.magaza_urunleri set kaynak_tarih=now() where urun_id=${u.id} and kaynak=${ad}`,
+            );
           continue;
+        }
+        degisen++;
         satirlar.push({
           kod: r.kod,
           degisim: `Stok ${u.kaynak_stok ?? "—"} → ${r.stok}, maliyet ${u.kaynak_maliyet === null ? "—" : u.kaynak_maliyet / 100} → ${r.maliyet / 100} ₺`,
@@ -195,8 +222,19 @@ export async function katalogAktar(fd: FormData) {
         );
       return {
         mesaj: uygula
-          ? "Aktarım tamamlandı. Eşleşmeyen ürünler atlandı."
-          : "Önizleme hazır. Değişiklikleri inceleyin.",
+          ? degisen +
+            " satır aktarıldı · " +
+            ayni +
+            " değişmedi · " +
+            hatalar.length +
+            " satır düzeltme bekliyor."
+          : "Önizleme · " +
+            degisen +
+            " değişiklik · " +
+            hatalar.length +
+            " satır düzeltme bekliyor.",
+        hatalar,
+        esleme,
         satirlar,
       };
     });
@@ -211,4 +249,32 @@ export async function katalogAktar(fd: FormData) {
       satirlar: [],
     };
   }
+}
+
+export async function topluFiyat(istek: unknown) {
+  return sonucuAl(async () => {
+    const liste = z
+      .array(
+        z.object({
+          id: z.uuid(),
+          eski: z.number().int().nonnegative(),
+          yeni: z.number().int().positive().max(2147483647),
+        }),
+      )
+      .min(1)
+      .max(5000)
+      .parse(istek);
+    await kiraciIslemiYap("stok", "duzenle", async (tx, k) => {
+      islemIzni(k, "satis", "duzenle");
+      const guncel =
+        await tx.execute(sql`update erp.urunler u set satis_fiyati_kurus=f.yeni,updated_at=now()
+    from jsonb_to_recordset(${JSON.stringify(liste)}::text::jsonb) as f(id uuid,eski int,yeni int)
+    where u.id=f.id and u.satis_fiyati_kurus=f.eski and u.aktif and u.deleted_at is null returning u.id`);
+      if (guncel.length !== liste.length)
+        throw new KullaniciHatasi(
+          "Ürün veya fiyat değişti. Sayfayı yenileyip önizlemeyi tekrar açın.",
+        );
+    });
+    revalidatePath("/f/[firma]/magaza/[arac]", "page");
+  }, "Fiyatlar güncellendi.");
 }

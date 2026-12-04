@@ -168,6 +168,7 @@ export const eticaretSiparisleri = erp.table(
     kesintiKaynagi: text("kesinti_kaynagi").notNull().default("tahmini"),
     /** Sipariş hazırlama: bekliyor | toplandi | paketlendi | kargolandi */
     hazirlik: text("hazirlik").notNull().default("bekliyor"),
+    planlananKargoGunu: date("planlanan_kargo_gunu",{mode:"string"}),
     paketlenmeAt: timestamp("paketlenme_at", { withTimezone: true }),
     kargoFirmasi: text("kargo_firmasi"),
     takipNo: text("takip_no"),

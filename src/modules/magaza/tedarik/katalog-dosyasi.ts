@@ -11,7 +11,7 @@ export const eslemeSemasi = z.object({
   kur: z.coerce.number().positive().max(100000),
 });
 export type Esleme = z.infer<typeof eslemeSemasi>;
-export async function katalogOku(icerik: string, e: Esleme) {
+export async function katalogIncele(icerik: string, e: Esleme) {
   const metin = icerik.replace(/^\uFEFF/, "").trim();
   const rows: Record<string, unknown>[] = [];
   if (metin.startsWith("<")) {
@@ -52,7 +52,15 @@ export async function katalogOku(icerik: string, e: Esleme) {
   if (!rows.length || rows.length > 1000)
     throw new Error("Dosyada 1–1000 ürün bulunmalıdır.");
   const kodlar = new Set<string>();
-  return rows.map((r, i) => {
+  const hatalar: { kod: string; fiyat: string; stok: string; neden: string }[] =
+    [];
+  const gecerli: {
+    kod: string;
+    stok: number;
+    maliyet: number;
+    fiyat: string;
+  }[] = [];
+  rows.forEach((r, i) => {
     const kod = String(r[e.kod] ?? "").trim(),
       fiyat = String(r[e.fiyat] ?? "").trim(),
       stok = String(r[e.stok] ?? "").trim();
@@ -67,13 +75,25 @@ export async function katalogOku(icerik: string, e: Esleme) {
       !/^\d+$/.test(stok) ||
       Number(stok) > 1000000 ||
       maliyet > 2147483647
-    )
-      throw new Error(
-        i +
+    ) {
+      hatalar.push({
+        kod,
+        fiyat,
+        stok,
+        neden:
+          i +
           1 +
           ". ürünün kodu, fiyatı veya stoğu geçersiz ya da kod tekrar ediyor.",
-      );
+      });
+      return;
+    }
     kodlar.add(kod);
-    return { kod, stok: Number(stok), maliyet };
+    gecerli.push({ kod, stok: Number(stok), maliyet, fiyat });
   });
+  return { gecerli, hatalar };
+}
+export async function katalogOku(icerik: string, e: Esleme) {
+  const { gecerli, hatalar } = await katalogIncele(icerik, e);
+  if (hatalar.length) throw new Error(hatalar[0]!.neden);
+  return gecerli.map(({ kod, stok, maliyet }) => ({ kod, stok, maliyet }));
 }

@@ -148,6 +148,20 @@
       "when": 1796250000019,
       "tag": "0020_platform_ayarlari_onar",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796250000020,
+      "tag": "0021_urun_raf_varyant",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796250000021,
+      "tag": "0022_siparis_kargo_gunu",
+      "breakpoints": true
     }
   ]
 }

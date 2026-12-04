@@ -23,6 +23,8 @@ export function Aktarim({
     [onay, setOnay] = useState(false),
     [bekle, setBekle] = useState(false);
   const [son, setSon] = useState<{
+    hatalar?: { kod: string; fiyat: string; stok: string; neden: string }[];
+    esleme?: Esleme;
     mesaj: string;
     satirlar: { kod: string; degisim: string }[];
   }>({ mesaj: "", satirlar: [] });
@@ -153,6 +155,48 @@ export function Aktarim({
         </fieldset>
       </form>
       <p role="status">{son.mesaj}</p>
+      {!!son.hatalar?.length && son.esleme && (
+        <>
+          <ul>
+            {son.hatalar.slice(0, 10).map((h, i) => (
+              <li key={i}>
+                {h.kod || "Boş kod"} · {h.neden}
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => {
+              const e = son.esleme!;
+              const ay = e.ayrac === "tab" ? "\t" : e.ayrac;
+              const alan = (v: string) =>
+                '"' +
+                (/^[=+@\-\t\r]/.test(v) ? "'" : "") +
+                v.replaceAll('"', '""') +
+                '"';
+              const csv = [
+                [e.kod, e.fiyat, e.stok],
+                ...son.hatalar!.map((h) => [h.kod, h.fiyat, h.stok]),
+              ]
+                .map((row) => row.map(alan).join(ay))
+                .join("\r\n");
+              const u = URL.createObjectURL(
+                new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
+              );
+              const a = document.createElement("a");
+              a.href = u;
+              a.download = "duzeltilecek-urunler.csv";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
+            }}
+          >
+            Düzeltilecek satırları indir
+          </button>
+          <small>
+            Kod, fiyat ve stok alanlarını düzeltip aynı tedarikçi eşlemesiyle
+            tekrar yükleyin.
+          </small>
+        </>
+      )}
       {son.satirlar.map((r) => (
         <p key={r.kod}>
           <b>{r.kod}</b> · {r.degisim}

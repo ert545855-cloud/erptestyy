@@ -49,6 +49,7 @@ export async function Kar({ tx, yaz }: { tx: Tx; yaz: boolean }) {
                 Number(r.komisyon),
             )}
           </strong>
+          <small>Satış ERP belgesinden, ürün maliyeti sipariş kaydından alınır. Kargo ve komisyon mağazanın girdiği giderlerdir.</small>
           {r.eksik && <small>Eksik veya geçmiş maliyet kaydı var.</small>}
           <KayitFormu islem={giderKaydet}>
             <input type="hidden" name="id" value={r.id} />

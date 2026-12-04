@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Package, PackageCheck, Printer, ScanBarcode, Tag, Truck, X } from "lucide-react";
+import { BarkodOkuyucu } from "@/components/barkod-okuyucu";
 import { Dugme, Rozet } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { hazirlikEylemi, kargoEtiketEylemi, kargoIptalEylemi } from "./eylemler";
 
-type Satir = { urunId: string | null; ad: string; stokKodu: string | null; barkod: string | null; miktar: number };
+type Satir = { raf?:string|null;varyant?:string|null;resim?:string|null;urunId: string | null; ad: string; stokKodu: string | null; barkod: string | null; miktar: number };
 type Siparis = {
   id: string;
   kanal: string;
@@ -311,15 +312,14 @@ function Paketleme({ siparis, bekliyor, iptal, tamam }: { siparis: Siparis; bekl
   const bitti = useMemo(() => siparis.satirlar.every((x, i) => okunan[i]! >= x.miktar), [okunan, siparis.satirlar]);
   useEffect(() => girdi.current?.focus(), []);
 
-  function okut(e: React.FormEvent) {
-    e.preventDefault();
-    const k = kod.trim().toLocaleLowerCase("tr");
+  function okut(deger:string) {
+    const k = deger.trim().toLocaleLowerCase("tr");
     setKod("");
     if (!k) return;
     const i = siparis.satirlar.findIndex((x, j) => okunan[j]! < x.miktar && [x.barkod, x.stokKodu].some((v) => v?.toLocaleLowerCase("tr") === k));
     if (i < 0) {
       const fazla = siparis.satirlar.some((x) => [x.barkod, x.stokKodu].some((v) => v?.toLocaleLowerCase("tr") === k));
-      setHata(fazla ? "Bu üründen yeterince okutuldu." : `"${kod}" bu siparişte yok.`);
+      setHata(fazla ? "Bu üründen yeterince okutuldu." : `"${deger}" bu siparişte yok.`);
       bip(false);
       return;
     }
@@ -341,7 +341,7 @@ function Paketleme({ siparis, bekliyor, iptal, tamam }: { siparis: Siparis; bekl
           <X /> Vazgeç
         </Dugme>
       </div>
-      <form onSubmit={okut} className="flex gap-2">
+      <form onSubmit={e=>{e.preventDefault();okut(kod)}} className="flex gap-2">
         <input
           ref={girdi}
           value={kod}
@@ -349,7 +349,7 @@ function Paketleme({ siparis, bekliyor, iptal, tamam }: { siparis: Siparis; bekl
           placeholder="Barkodu okutun ya da stok kodunu yazıp Enter'a basın"
           aria-label="Barkod"
           autoComplete="off"
-          className="h-11 flex-1 rounded-md border bg-background px-3 text-base"
+          className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-base"
         />
         <Dugme type="submit" tur="cerceve">
           <ScanBarcode /> Okut
@@ -361,7 +361,7 @@ function Paketleme({ siparis, bekliyor, iptal, tamam }: { siparis: Siparis; bekl
           const tam = okunan[i]! >= x.miktar;
           return (
             <li key={i} className={cn("flex items-center justify-between gap-3 px-3 py-2 text-sm", tam && "bg-success/10")}>
-              <div className="min-w-0">
+              {x.resim&&<img src={x.resim} alt="" className="h-12 w-12 rounded-lg object-cover"/>}<div className="min-w-0 flex-1"><div className="text-xs">{[x.raf&&"Raf "+x.raf,x.varyant].filter(Boolean).join(" · ")}</div>
                 <div className="truncate font-medium">{x.ad}</div>
                 <div className="text-xs text-muted-foreground">{[x.stokKodu, x.barkod].filter(Boolean).join(" · ") || "Barkodsuz: elle onaylayın"}</div>
               </div>
@@ -380,13 +380,13 @@ function Paketleme({ siparis, bekliyor, iptal, tamam }: { siparis: Siparis; bekl
           );
         })}
       </ul>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky bottom-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-2"><BarkodOkuyucu etiket="Barkod okut" onOku={okut}/>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={faturala} onChange={(e) => setFaturala(e.target.checked)} disabled={siparis.belgeTuru === "fatura"} />
           {siparis.belgeTuru === "fatura" ? "Fatura zaten kesildi" : "Paketlenince faturala (stok düşer)"}
         </label>
         <Dugme disabled={!bitti || bekliyor} onClick={() => tamam(faturala)}>
-          <PackageCheck /> {bekliyor ? "Kaydediliyor…" : "Paket hazır"}
+          <PackageCheck /> {bekliyor ? "Kaydediliyor…" : "Paketi tamamla"}
         </Dugme>
       </div>
     </div>

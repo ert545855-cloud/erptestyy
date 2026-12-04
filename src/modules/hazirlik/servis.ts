@@ -21,7 +21,7 @@ export type HazirlikDurumu = keyof typeof HAZIRLIK_DURUMLARI;
 /** Kanal iptal/iade durumları: bu siparişler hazırlanmaz */
 const IPTAL = ["Cancelled", "Returned", "UnSupplied", "CANCELLED", "cancelled", "refunded", "failed", "Split"];
 
-export type HazirlikSatiri = { urunId: string | null; ad: string; stokKodu: string | null; barkod: string | null; miktar: number };
+export type HazirlikSatiri = { raf?:string|null;varyant?:string|null;resim?:string|null;urunId: string | null; ad: string; stokKodu: string | null; barkod: string | null; miktar: number };
 export type HazirlikSiparisi = {
   id: string;
   kanal: string;
@@ -49,7 +49,7 @@ export async function hazirlikListesi(tx: Tx, { kargolananlar = false }: { kargo
     select es.id, m.ad as kanal, m.platform, es.uzak_no, es.musteri, es.tarih, es.hazirlik, es.belge_id, b.tur as belge_turu,
            es.kargo_firmasi, es.takip_no, es.kargo_gonderi_id, es.kargo_etiket_url, es.kargo_takip_url,
            coalesce(json_agg(json_build_object('urunId', bs.urun_id, 'ad', coalesce(u.ad, bs.aciklama), 'stokKodu', u.stok_kodu,
-                    'barkod', u.barkod, 'miktar', bs.miktar::float) order by bs.sira) filter (where bs.id is not null), '[]') as satirlar
+                    'raf',u.raf,'varyant',u.varyant,'resim',u.gorsel_url,'barkod', u.barkod, 'miktar', bs.miktar::float) order by bs.sira) filter (where bs.id is not null), '[]') as satirlar
     from erp.eticaret_siparisleri es
     join erp.eticaret_magazalari m on m.id = es.magaza_id
     left join erp.belgeler b on b.id = es.belge_id

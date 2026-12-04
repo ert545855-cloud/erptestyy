@@ -43,7 +43,7 @@ export default async function Arac({
     if (arac === "kar") return Kar({ tx, yaz });
     if (arac === "iadeler") return Iadeler({ tx, yaz });
     if (arac === "uyarilar")
-      return Uyarilar({ tx, yaz: yaz && izinVar(k, "stok", "duzenle") });
+      return Uyarilar({ tx, kimlik:k.firma.id+":"+k.kullanici.id, yaz: yaz && izinVar(k, "stok", "duzenle") });
     if (arac === "katalog") {
       const kaynaklar = await tx.execute<{ ad: string; esleme: Esleme }>(
         sql`select ad,esleme from erp.magaza_kaynaklari order by ad`,

@@ -140,6 +140,7 @@ export async function urunKaydet(tx: Tx, k: B, girdi: z.output<typeof urunSemasi
     ad: g.ad,
     stokKodu: g.stokKodu,
     barkod: g.barkod,
+    raf:g.raf, varyant:g.varyant,
     kategoriId: g.kategoriId,
     birimId: g.birimId,
     kdvOraniId: g.kdvOraniId,
