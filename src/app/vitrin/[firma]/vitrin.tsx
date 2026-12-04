@@ -8,7 +8,7 @@ import { siparisVer } from "./siparis";
 type Kart = Pick<
   Urun,
   "id" | "ad" | "aciklama" | "resim" | "fiyat" | "stok"
-> & { tedarik: boolean };
+> & { tedarik: boolean; koleksiyon?: string };
 export function Vitrin({
   slug,
   m,
@@ -23,9 +23,14 @@ export function Vitrin({
   ornekGorseller?: Record<string, React.ReactNode>;
 }) {
   const [sepet, setSepet] = useState<Record<string, number>>({});
+  const [kategori,setKategori]=useState("");
+  const sirali = m.tasarim?.koleksiyonlar ?? [];
+  const sira = (ad:string) => sirali.includes(ad) ? sirali.indexOf(ad) : sirali.length;
+  const liste = [...urunler].sort((a,b)=>sira(a.koleksiyon ?? "")-sira(b.koleksiyon ?? ""));
+  const kategoriler = [...new Set(liste.flatMap(u=>u.koleksiyon ? [u.koleksiyon] : []))];
   const [ara, setAra] = useState("");
   const [mesaj, setMesaj] = useState("");
-  const [sonuc, setSonuc] = useState<{ no: string; url: string | null } | null>(
+  const [sonuc, setSonuc] = useState<{ no: string; url: string | null; anahtar: string } | null>(
     null,
   );
   const [bekle, setBekle] = useState(false);
@@ -59,7 +64,7 @@ export function Vitrin({
         })),
       });
       if (r.ok) {
-        setSonuc(r);
+        setSonuc({...r,anahtar:key});
         setSepet({});
         setAnahtar("");
       } else setMesaj(r.mesaj);
@@ -74,7 +79,7 @@ export function Vitrin({
     <main className="mx-auto min-h-screen max-w-7xl px-5 pb-24 sm:px-10">
       <header className="flex items-center justify-between border-b py-5">
         <strong className="flex items-center gap-3">
-          <ShoppingBag style={{ color: m.renk }} />
+          {m.tasarim?.logo ? <img src={m.tasarim.logo} alt="" className="h-10 max-w-32 object-contain" /> : <ShoppingBag style={{ color: m.renk }} />}
           {m.ad}
         </strong>
         <a href="#sepet" className="rounded-full border px-4 py-2">
@@ -83,7 +88,7 @@ export function Vitrin({
       </header>
       <section
         className="my-8 rounded-3xl px-7 py-12 text-white sm:px-12"
-        style={{ background: ornekGorseller
+        style={{ background: m.tasarim?.kapak ? `linear-gradient(90deg,#101726dc,#10172666),url("${m.tasarim.kapak}") center / cover` : ornekGorseller && !slug
           ? 'linear-gradient(90deg, #141820 8%, #141820e0 36%, #12182188 68%, #10152544), url("/ticaret/katalog.webp") center 49% / cover'
           : `linear-gradient(120deg,#101726,${m.renk})` }}
       >
@@ -108,8 +113,9 @@ export function Vitrin({
               />
             </label>
           </div>
+          {kategoriler.length>0 && <nav aria-label="Koleksiyonlar" className="mb-4 flex flex-wrap gap-2">{["",...kategoriler].map(ad=><button key={ad} aria-pressed={ad===kategori} className="rounded-lg border px-3 py-1 aria-pressed:bg-foreground aria-pressed:text-background" onClick={()=>setKategori(ad)}>{ad||"Tümü"}</button>)}</nav>}
           <div className="grid gap-4 sm:grid-cols-2">
-            {urunler
+            {liste.filter(u=>!kategori || u.koleksiyon===kategori)
               .filter((u) =>
                 u.ad
                   .toLocaleLowerCase("tr")
@@ -166,7 +172,7 @@ export function Vitrin({
           {sonuc && (
             <div role="status" className="space-y-3 rounded-xl bg-muted p-4">
               <b>Siparişiniz alındı</b>
-              <p>{sonuc.no}</p>
+              <p>{sonuc.no}</p><a className="block underline" href={`/vitrin/${slug}/siparisim/${sonuc.anahtar}`}>Siparişimi görüntüle · İade veya değişim</a>
               {sonuc.url && (
                 <a className="underline" href={sonuc.url}>
                   Kartla ödemeye geç

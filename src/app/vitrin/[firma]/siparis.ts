@@ -110,7 +110,7 @@ export async function siparisVer(slug: string, veri: unknown) {
           const net = kdvHaricFiyat(brut, u.oran);
           return {
             firmaId: f.id,
-            urunId: u.ref ? null : u.id,
+            urunId: u.ref || u.kaynak ? null : u.id,
             aciklama: u.ad,
             sira: i + 1,
             miktar: String(item.miktar),
@@ -166,11 +166,15 @@ export async function siparisVer(slug: string, veri: unknown) {
           const adet = g.sepet.find((i) => i.id === u.id)!.miktar;
           const alan = u.ref ? sql`tedarik_stok` : sql`miktar`;
           await tx.execute(
-            sql`update erp.magaza_urunleri set ${alan}=${alan}-${adet} where urun_id=${u.id}`,
+            sql`update erp.magaza_urunleri set ${alan}=${alan}-${adet},kaynak_kalan=kaynak_kalan-${adet} where urun_id=${u.id}`,
           );
-          await tx.execute(sql`insert into erp.magaza_kalemleri(firma_id,belge_id,urun_id,miktar,tedarik_ref)
-          values(${f.id},${belgeId},${u.id},${adet},${u.ref})`);
+          const brut = u.fiyat * adet;
+          await tx.execute(sql`insert into erp.magaza_kalemleri(firma_id,belge_id,urun_id,miktar,tedarik_ref,maliyet_kurus,net_kurus,brut_kurus)
+            select ${f.id},${belgeId},u.id,${adet},${u.ref},coalesce(m.kaynak_maliyet,
+            case when u.alis_fiyati_kurus>0 then round(u.alis_fiyati_kurus/(case when u.kdv_dahil then 1+${u.oran}::numeric/100 else 1 end)) end),
+            ${kdvHaricFiyat(brut,u.oran)},${brut} from erp.urunler u join erp.magaza_urunleri m on m.urun_id=u.id where u.id=${u.id}`);
         }
+        const takip = env().APP_URL + "/vitrin/" + slug + "/siparisim/" + g.anahtar;
         const url =
           g.yontem === "kart"
             ? await magazaKartOdemesi(tx, {
@@ -189,6 +193,7 @@ export async function siparisVer(slug: string, veri: unknown) {
             no,
             tutar: tl(net + kdv),
             yontem: url ? "Kart" : "Kapıda ödeme",
+            takip,
             baglanti: url ?? env().APP_URL + "/vitrin/" + slug,
             islem: url ? "Ödemeyi tamamla" : "Mağazayı aç",
           },

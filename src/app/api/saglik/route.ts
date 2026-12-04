@@ -9,8 +9,14 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const bas = Date.now();
   try {
-    await sistemIslemi((tx) => tx.execute(sql`select 1`));
-    return NextResponse.json({ durum: "ok", veritabani: "ok", sureMs: Date.now() - bas, zaman: new Date().toISOString() });
+    const [sema] = await sistemIslemi((tx) => tx.execute<{ hazir: boolean }>(sql`
+      select to_regclass('erp.magaza_iadeleri') is not null
+         and to_regclass('erp.platform_ayarlari') is not null as hazir
+    `));
+    if (!sema?.hazir) {
+      return NextResponse.json({ durum: "hata", veritabani: "ok", magazaIsletme: false }, { status: 503 });
+    }
+    return NextResponse.json({ durum: "ok", veritabani: "ok", magazaIsletme: true, sureMs: Date.now() - bas, zaman: new Date().toISOString() });
   } catch (e) {
     // Bağlantı adresini ve şifreyi asla döndürme; yalnızca hata kodu ve kısa mesaj.
     const neden = (e as { cause?: unknown })?.cause ?? e;

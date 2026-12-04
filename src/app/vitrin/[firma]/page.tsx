@@ -20,13 +20,13 @@ export default async function Sayfa({
       const m = await magazaBilgisi(tx);
       if (!m?.yayinda || !(await satisaAcik(tx))) return null;
       const urunler = (await katalog(tx, true)).map(
-        ({ id, ad, aciklama, resim, fiyat, stok, ref }) => ({
+        ({ id, ad, aciklama, resim, fiyat, stok, koleksiyon, ref }) => ({
           id,
           ad,
           aciklama,
           resim,
           fiyat,
-          stok,
+          stok, koleksiyon,
           tedarik: !!ref,
         }),
       );

@@ -3,7 +3,10 @@ import { sql } from "drizzle-orm";
 import type { Tx } from "@/db";
 import { env } from "@/lib/env";
 
+import type { Tasarim } from "./tasarim";
+
 export type Magaza = {
+  tasarim?: Tasarim;
   ad: string;
   aciklama: string;
   renk: string;
@@ -19,13 +22,15 @@ export type Urun = {
   stok: number;
   miktar: number;
   ref: string | null;
+  kaynak: string | null;
   yayinda: boolean;
   birim: string;
+  koleksiyon: string;
 };
 
 export async function magazaBilgisi(tx: Tx, kilitle = false) {
   const [m] =
-    await tx.execute<Magaza>(sql`select ad,aciklama,renk,yayinda from erp.magazalar
+    await tx.execute<Magaza>(sql`select ad,aciklama,renk,yayinda,tasarim from erp.magazalar
     where firma_id=erp.aktif_firma_id() ${kilitle ? sql`for share` : sql``}`);
   return m;
 }
@@ -44,12 +49,13 @@ export async function katalog(
   sadeceYayinda: boolean,
   idler?: string[],
 ) {
-  return tx.execute<Urun>(sql`select u.id,u.ad,u.aciklama,u.gorsel_url as resim, k.oran,b.kisaltma as birim,
+  return tx.execute<Urun>(sql`select coalesce(kat.ad,'Diğer') as koleksiyon,u.id,u.ad,u.aciklama,u.gorsel_url as resim, k.oran,b.kisaltma as birim,
     case when u.kdv_dahil then u.satis_fiyati_kurus else round(u.satis_fiyati_kurus*(1+k.oran/100.0))::integer end as fiyat,
-    coalesce(m.yayinda,false) as yayinda,coalesce(m.miktar,0) as miktar,m.tedarik_ref as ref,
-    case when m.tedarik_ref is not null then m.tedarik_stok else least(coalesce(m.miktar,0),
+    coalesce(m.yayinda,false) as yayinda,coalesce(m.miktar,0) as miktar,m.tedarik_ref as ref,m.kaynak,
+    case when m.tedarik_ref is not null then m.tedarik_stok when m.kaynak is not null then least(m.kaynak_kalan,m.miktar) else least(coalesce(m.miktar,0),
       greatest(0,floor((select coalesce(sum(h.miktar),0) from erp.stok_hareketleri h where h.urun_id=u.id)))) end::integer as stok
     from erp.urunler u join erp.kdv_oranlari k on k.id=u.kdv_orani_id join erp.birimler b on b.id=u.birim_id
+    left join erp.kategoriler kat on kat.id=u.kategori_id and kat.firma_id=u.firma_id
     left join erp.magaza_urunleri m on m.urun_id=u.id and m.firma_id=u.firma_id
     where u.aktif and u.deleted_at is null and u.firma_id=erp.aktif_firma_id()
     ${sadeceYayinda ? sql`and m.yayinda and u.satis_fiyati_kurus>0` : sql``}

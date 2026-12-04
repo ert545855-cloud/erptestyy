@@ -326,6 +326,8 @@ export async function belgeIptal(tx: Tx, k: B, id: string, olay?: OlayToplayici)
     const [magaza] = await tx.execute<{odeme_linki_id:string|null}>(sql`
       select odeme_linki_id from erp.magaza_siparisleri where belge_id=${id} for update`);
     if (magaza) {
+      const [iade] = await tx.execute(sql`select 1 from erp.magaza_iadeleri where belge_id=${id} and durum<>'Reddedildi' limit 1`);
+      if (iade) throw new BelgeHatasi("İade veya değişim kaydı olan sipariş iade merkezinden yönetilir.");
       const [gonderi] = await tx.execute(sql`select 1 from erp.cj_gonderileri where belge_id=${id} and durum <> 'Reddedildi'`);
       if (gonderi) throw new BelgeHatasi("CJ gönderisini kontrol edin. İletilmiş sipariş tedarikçi mutabakatı gerektirir.");
       if (magaza.odeme_linki_id) {
@@ -335,6 +337,7 @@ export async function belgeIptal(tx: Tx, k: B, id: string, olay?: OlayToplayici)
         await tx.execute(sql`update erp.odeme_linkleri set durum='iptal' where id=${magaza.odeme_linki_id} and durum='bekliyor'`);
       }
       await tx.execute(sql`update erp.magaza_urunleri m set
+        kaynak_kalan=case when m.kaynak_kalan is not null then least(m.kaynak_stok,m.kaynak_kalan+l.miktar) end,
         miktar=m.miktar+case when l.tedarik_ref is null then l.miktar else 0 end,
         tedarik_stok=m.tedarik_stok+case when l.tedarik_ref=m.tedarik_ref then l.miktar else 0 end
         from erp.magaza_kalemleri l where l.belge_id=${id} and m.urun_id=l.urun_id and m.firma_id=l.firma_id`);

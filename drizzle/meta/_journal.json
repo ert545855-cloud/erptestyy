@@ -134,6 +134,20 @@
       "when": 1796250000017,
       "tag": "0018_magaza_odeme_oturumu",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796250000018,
+      "tag": "0019_magaza_isletme",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796250000019,
+      "tag": "0020_platform_ayarlari_onar",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,11 @@ export default async function Panel({
     join erp.belgeler b on b.id=s.belge_id left join erp.odeme_linkleri o on o.id=s.odeme_linki_id order by s.created_at desc limit 50`),
   }));
   const ayarlar = [
+    { ikon: CreditCard, ad: "Sipariş kârlılığı", yol: "/magaza/kar", goster: izinVar(k,"raporlar") },
+    { ikon: Store, ad: "Vitrin tasarımı", yol: "/magaza/tasarim", goster: izinVar(k,"ayarlar","duzenle") },
+    { ikon: Truck, ad: "Fiyat ve stok uyarıları", yol: "/magaza/uyarilar", goster: izinVar(k,"stok") },
+    { ikon: Truck, ad: "İade ve değişim merkezi", yol: "/magaza/iadeler", goster: true },
+    { ikon: Globe, ad: "Tedarikçi kataloğu", yol: "/magaza/katalog", goster: izinVar(k,"stok","duzenle") && izinVar(k,"ayarlar","duzenle") },
     { ikon: Globe, ad: "Alan adı", yol: "/magaza/alan", goster: izinVar(k, "ayarlar", "duzenle") },
     { ikon: Truck, ad: "Dropshipping", yol: "/magaza/tedarik", goster: izinVar(k, "ayarlar", "duzenle") && izinVar(k, "satis", "duzenle") },
     { ikon: CreditCard, ad: "Ödeme ayarları", yol: "/eklentiler/baglanti/iyzico", goster: izinVar(k, "eklentiler") },
@@ -181,7 +186,7 @@ export default async function Panel({
               <div className="min-w-40 flex-1">
                 <b>{u.ad}</b>
                 <small className="block">
-                  {tl(u.fiyat)} · {u.ref ? "Tedarikçi" : "Depo"}
+                  {tl(u.fiyat)} · {u.kaynak ?? (u.ref ? "CJdropshipping" : "Depo")}
                 </small>
               </div>
               <input name="id" type="hidden" value={u.id} />

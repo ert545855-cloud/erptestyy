@@ -1,0 +1,48 @@
+.isletme-kart {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.2rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 1rem;
+}
+.isletme h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.isletme fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: end;
+  min-width: 0;
+}
+.isletme label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+.isletme input:not([type="hidden"], [type="checkbox"]),
+.isletme select {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  padding: 0.5rem;
+  max-width: 100%;
+}
+.isletme button {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.48rem 0.85rem;
+  width: fit-content;
+  font-weight: 600;
+}
+.isletme button[type="submit"],
+.isletme fieldset button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.isletme :disabled {
+  opacity: 0.65;
+}
