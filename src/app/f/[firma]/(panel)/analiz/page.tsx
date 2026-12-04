@@ -63,6 +63,7 @@ export default async function Analiz({
     <>
       <SayfaBasligi baslik="Analiz" aciklama="Verinizden çıkarılan tahminler: neyin ne zaman biteceği, kasanın nereye gittiği ve hangi kanalın gerçekten kâr ettirdiği." />
       <div className="mb-4 flex gap-1 overflow-x-auto border-b">
+        <Link className="whitespace-nowrap px-4 py-2 text-sm text-primary" href={k.taban+"/analiz/kampanya"}>Kampanya simülatörü</Link>
         {SEKMELER.map(([kod, ad]) => (
           <Link
             key={kod}

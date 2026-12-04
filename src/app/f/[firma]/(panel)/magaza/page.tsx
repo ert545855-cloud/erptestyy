@@ -42,6 +42,7 @@ export default async function Panel({
     join erp.belgeler b on b.id=s.belge_id left join erp.odeme_linkleri o on o.id=s.odeme_linki_id order by s.created_at desc limit 50`),
   }));
   const ayarlar = [
+    { ikon: CreditCard, ad: "Kampanya ve fiyat analizi", yol: "/analiz/kampanya", goster: izinVar(k,"raporlar") },
     { ikon: CreditCard, ad: "Sipariş kârlılığı", yol: "/magaza/kar", goster: izinVar(k,"raporlar") },
     { ikon: Store, ad: "Vitrin tasarımı", yol: "/magaza/tasarim", goster: izinVar(k,"ayarlar","duzenle") },
     { ikon: Truck, ad: "Fiyat ve stok uyarıları", yol: "/magaza/uyarilar", goster: izinVar(k,"stok") },
