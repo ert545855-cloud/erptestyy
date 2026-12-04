@@ -11,7 +11,7 @@ services:
       args:
         NEXT_PUBLIC_TENANT_MODE: ${TENANT_MODE:-subdomain}
         NEXT_PUBLIC_ROOT_DOMAIN: ${ROOT_DOMAIN}
-        NEXT_PUBLIC_PRODUCT_NAME: ${PRODUCT_NAME:-SwipeVerse ERP}
+        NEXT_PUBLIC_PRODUCT_NAME: ${PRODUCT_NAME:-Dükian}
     restart: unless-stopped
     env_file: .env
     environment:

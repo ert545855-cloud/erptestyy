@@ -4,7 +4,7 @@ import { genelAyarlar } from "@/lib/env";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: genelAyarlar.urunAdi,
-    short_name: "ERP",
+    short_name: "Dükian",
     description: "KOBİ'ler için stok, cari, satış ve kasa yönetimi",
     start_url: "/",
     scope: "/",

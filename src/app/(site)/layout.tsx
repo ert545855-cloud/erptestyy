@@ -1,15 +1,19 @@
 import Link from "next/link";
+import Image from "next/image";
 import { genelAyarlar } from "@/lib/env";
 import { TemaDugmesi } from "@/components/istemci";
 import "./site.css";
 
-function Logo() {
+function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#0e1a32" />
-      <path d="M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z" fill="#dffa20" />
-      <circle cx="16" cy="16" r="3.2" fill="#ffffff" />
-    </svg>
+    <Image
+      src="/dukian-logo.png"
+      alt="dükian.com"
+      width={360}
+      height={93}
+      priority
+      className={compact ? "h-7 w-auto bg-white object-contain" : "h-9 w-auto bg-white object-contain"}
+    />
   );
 }
 
@@ -20,7 +24,6 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
           <Link href="/" className="baslik mr-auto flex items-center gap-2 text-lg font-bold">
             <Logo />
-            {genelAyarlar.urunAdi.replace(/ ERP$/, "")}
           </Link>
           <nav className="hidden items-center gap-1 text-sm md:flex">
             <Link href="/#nasil" className="rounded-md px-3 py-2 text-muted-foreground hover:text-foreground">
@@ -46,7 +49,7 @@ export default function SiteYerlesimi({ children }: { children: React.ReactNode 
       <footer className="border-t border-[color:var(--border)] py-10 text-sm text-muted-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
-            <Logo /> © {new Date().getFullYear()} SwipeVerse. Tüm hakları saklıdır.
+            <Logo compact /> © {new Date().getFullYear()} Dükian. Tüm hakları saklıdır.
           </span>
           <span className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/kvkk" className="hover:text-foreground">

@@ -40,7 +40,7 @@ const semasi = z.object({
     .transform((v) => v !== "false"),
   CRON_SECRET: z.string().min(16).optional(),
   SUPER_ADMIN_EMAILS: z.string().default(""),
-  PRODUCT_NAME: z.string().default("SwipeVerse ERP"),
+  PRODUCT_NAME: z.string().default("Dükian"),
   /** SwipeUp yönetimi (süper admin → SwipeUp): uygulamanın adresi ve ERP köprü anahtarı. Anahtar yoksa bölüm kapalıdır. */
   SWIPEUP_URL: z.string().url().default("https://swipeup.live"),
   SWIPEUP_KOPRU_ANAHTARI: z.string().min(32).optional(),
@@ -73,7 +73,7 @@ export function env(): Env {
 
 /** İstemci tarafında da kullanılabilen herkese açık değerler */
 export const genelAyarlar = {
-  urunAdi: process.env.NEXT_PUBLIC_PRODUCT_NAME ?? "SwipeVerse ERP",
+  urunAdi: process.env.NEXT_PUBLIC_PRODUCT_NAME ?? "Dükian",
   kokAlan: process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
   kiraciModu: (process.env.NEXT_PUBLIC_TENANT_MODE ?? "subdomain") as "subdomain" | "path" | "single",
 };
