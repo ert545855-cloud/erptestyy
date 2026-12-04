@@ -4,8 +4,8 @@ const semasi = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().url("DATABASE_URL geçerli bir bağlantı adresi olmalı"),
   /** Ana alan adı: ornek.com (geliştirmede: localhost:3000) */
-  ROOT_DOMAIN: z.string().min(1).default("localhost:3000"),
-  APP_URL: z.string().url().default("http://localhost:3000"),
+  ROOT_DOMAIN: z.string().min(1).default("yigitoperasyon.store"),
+  APP_URL: z.string().url().default("https://yigitoperasyon.store"),
   /**
    * Kiracı çözümleme modu:
    *  - subdomain: firma.ornek.com (SaaS, varsayılan)
@@ -74,6 +74,6 @@ export function env(): Env {
 /** İstemci tarafında da kullanılabilen herkese açık değerler */
 export const genelAyarlar = {
   urunAdi: process.env.NEXT_PUBLIC_PRODUCT_NAME ?? "Dükian",
-  kokAlan: process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
+  kokAlan: process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "yigitoperasyon.store",
   kiraciModu: (process.env.NEXT_PUBLIC_TENANT_MODE ?? "subdomain") as "subdomain" | "path" | "single",
 };
