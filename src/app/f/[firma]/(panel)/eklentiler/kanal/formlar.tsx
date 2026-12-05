@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { tl } from "@/lib/para";
+import { useRef, useState } from "react";
 import { GonderDugmesi, IslemFormu } from "@/components/istemci";
 import { Alan, Girdi, Secim } from "@/components/ui";
-import { kanalIslemEylemi, kanalKaydetEylemi, kanalKesintiEylemi } from "./eylemler";
+import { trendyolOnizle, kanalIslemEylemi, kanalKaydetEylemi, kanalKesintiEylemi } from "./eylemler";
 
 export type KimlikAlaniUi = { ad: string; etiket: string; tip: "metin" | "gizli"; ipucu?: string; acik?: boolean; istegeBagli?: boolean };
 
@@ -157,9 +158,23 @@ export function MagazaIslemleri({ platform, aktif, hakedis = false }: { platform
   );
 }
 
+function TrendyolOnizleme() {
+  const [rows,setRows] = useState<{ad:string;sku:string;stok:number|null;fiyatKurus:number}[]>([]);
+  const [mesaj,setMesaj] = useState("");
+  const [busy,setBusy]=useState(false);
+  return <div className="mb-3"><button type="button" disabled={busy} className="underline" onClick={async()=>{
+    setBusy(true);
+    try {
+      const r=await trendyolOnizle();
+      setRows(r.veri || []); setMesaj(r.ok ? (r.veri?.length ? "İlk 20 varyanta kadar gösterilir. Aktarım tüm kataloğu işler." : "Ürün bulunamadı.") : r.mesaj || "Bağlantı başarısız.");
+    } catch { setMesaj("Önizleme alınamadı."); setRows([]); } finally {setBusy(false);}
+  }}>{busy?"Ürünler okunuyor…":"Trendyol ürünlerini önizle"}</button><p role="status">{mesaj}</p>
+    <ul className="divide-y">{rows.map((r,i)=><li key={i} className="py-2">{r.ad} · {r.sku} · {r.stok??"—"} adet · {tl(r.fiyatKurus)}</li>)}</ul></div>;
+}
+
 export function UrunAktarFormu({ platform }: { platform: string }) {
   return (
-    <IslemFormu eylem={kanalIslemEylemi} className="space-y-2">
+    <>{platform==="trendyol" && <TrendyolOnizleme/>}<IslemFormu eylem={kanalIslemEylemi} className="space-y-2">
       {() => (
         <>
           <input type="hidden" name="platform" value={platform} />
@@ -173,7 +188,7 @@ export function UrunAktarFormu({ platform }: { platform: string }) {
           </GonderDugmesi>
         </>
       )}
-    </IslemFormu>
+    </IslemFormu></>
   );
 }
 

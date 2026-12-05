@@ -29,6 +29,7 @@ export default async function AnaSayfa() {
           <div className="afis-metin">
             <h1 className="afis-baslik"><span>Mağazanı kur.</span><br /><em>Satışını yönet.</em></h1>
             <p className="afis-govde">Ürünlerini kendi sitende sat. Stok, sipariş ve dropshipping işlemlerini aynı panelden yönet.</p>
+            <Link href="/dene" className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#dffa20] px-6 py-3 font-bold text-slate-950">Kendi ürününle dene <ArrowUpRight size={18}/></Link>
             <form action="/kayit" className="magaza-baslat">
               <label>
                 <span className="sr-only">Mağazanın adı</span>
@@ -45,7 +46,7 @@ export default async function AnaSayfa() {
         </div>
       </section>
 
-      {/* Neler var */}
+      <section className="mx-auto max-w-6xl px-4 pt-10"><Link href="/kar-hesapla" className="inline-block rounded-xl border p-5 font-bold">Bu satıştan bana ne kalır? · Ücretsiz kâr hesaplayıcı ↗</Link></section>
       <section className="mx-auto max-w-6xl px-4 py-20">
         <h2 className="baslik max-w-2xl text-3xl font-bold sm:text-4xl">Satış sitesi, pazaryeri ve muhasebe aynı yerde</h2>
         <div className="mt-10 grid gap-5 lg:grid-cols-6">

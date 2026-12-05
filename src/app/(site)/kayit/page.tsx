@@ -12,9 +12,9 @@ const ADIMLAR = [
   { b: "Kullanacaklarını işaretle", m: "Satış sitesi, pazaryerleri, arıza takibi… Gerisi menüde görünmez." },
 ];
 
-export default async function KayitSayfasi({ searchParams }: { searchParams: Promise<{ magaza?: string }> }) {
+export default async function KayitSayfasi({ searchParams }: { searchParams: Promise<{ magaza?: string; taslak?: string }> }) {
   const e = env();
-  const { magaza } = await searchParams;
+  const { magaza, taslak } = await searchParams;
   return (
     <div className="grid grid-cols-1 min-h-[calc(100dvh-4rem)] lg:grid-cols-[1fr_1.1fr]">
       <aside className="kayit-afisi relative overflow-hidden px-6 py-10 text-white sm:px-10 lg:py-16">
@@ -38,7 +38,7 @@ export default async function KayitSayfasi({ searchParams }: { searchParams: Pro
       </aside>
       <div className="flex min-w-0 justify-center px-4 py-10 sm:px-8 lg:py-16">
         <div className="w-full min-w-0 max-w-lg">
-          <KayitFormu kokAlan={e.ROOT_DOMAIN} yolModu={e.TENANT_MODE !== "subdomain"} baslangicAdi={magaza?.slice(0, 60)} />
+          <KayitFormu taslakli={taslak==="1"} kokAlan={e.ROOT_DOMAIN} yolModu={e.TENANT_MODE !== "subdomain"} baslangicAdi={magaza?.slice(0, 60)} />
         </div>
       </div>
     </div>

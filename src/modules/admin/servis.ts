@@ -47,7 +47,8 @@ export async function adminOzet() {
       .where(eq(firmaTalepleri.durum, "beklemede"))
       .orderBy(desc(firmaTalepleri.createdAt))
       .limit(20);
-    return { sayilar: sayilar!, mrrKurus: Number(mrr?.mrr ?? 0), denemeBitenler, talepler };
+    const [donusum] = await tx.execute<{onizleme:number;kayit:number;paylasim:number}>(sql`select count(*)::int onizleme,count(firma_id)::int kayit,count(ilk_paylasim)::int paylasim from erp.vitrin_donusum where olusturma>=now()-interval '30 days'`);
+    return { donusum, sayilar: sayilar!, mrrKurus: Number(mrr?.mrr ?? 0), denemeBitenler, talepler };
   });
 }
 

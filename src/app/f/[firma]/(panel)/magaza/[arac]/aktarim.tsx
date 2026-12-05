@@ -104,6 +104,10 @@ export function Aktarim({
               />
             </label>
           ))}
+          <label>Yeni ürünler için ürün adı sütunu (isteğe bağlı)
+            <input name="urunAdi" maxLength={80} value={e.urunAdi??""} onChange={ev=>setE({...e,urunAdi:ev.target.value})}/></label>
+          <label><input type="checkbox" name="yenileriAc"/> Eşleşmeyen stok kodlarını ürün adıyla taslak olarak ekle</label>
+          <label>Tedarikçinin bildirdiği gönderim süresi<input name="gonderim" maxLength={80} placeholder="Örn. 2–3 iş günü" value={e.gonderim??""} onChange={ev=>setE({...e,gonderim:ev.target.value})}/></label>
           <label>
             CSV ayırıcı
             <select

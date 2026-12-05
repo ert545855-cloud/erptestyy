@@ -170,7 +170,7 @@ export async function katalogAktar(fd: FormData) {
         sql`select pg_advisory_xact_lock(hashtextextended(${k.firma.id + "katalog"},0))`,
       );
       for (const r of gelen.sort((a, b) => a.kod.localeCompare(b.kod))) {
-        const [u] = await tx.execute<{
+        let [u] = await tx.execute<{
           id: string;
           kaynak: string | null;
           kaynak_stok: number | null;
@@ -179,6 +179,15 @@ export async function katalogAktar(fd: FormData) {
         }>(
           sql`select u.id,m.kaynak,m.kaynak_stok,m.kaynak_maliyet,m.tedarik_ref from erp.urunler u left join erp.magaza_urunleri m on m.urun_id=u.id where u.stok_kodu=${r.kod} and u.aktif and u.deleted_at is null`,
         );
+        if (!u && fd.get("yenileriAc")==="on" && r.ad) {
+          if (!uygula) { degisen++; satirlar.push({kod:r.kod,degisim:"Yeni taslak · "+r.ad}); continue; }
+          const [yeni]=await tx.execute<{id:string}>(sql`insert into erp.urunler(firma_id,ad,stok_kodu,birim_id,kdv_orani_id,alis_fiyati_kurus)
+            select ${k.firma.id},${r.ad},${r.kod},b.id,v.id,${r.maliyet} from
+            (select id from erp.birimler where kisaltma='ADET' limit 1) b cross join
+            (select id from erp.kdv_oranlari order by varsayilan desc limit 1) v returning id`);
+          if (!yeni) throw new KullaniciHatasi("Adet birimi ve KDV oranı tanımlayın.");
+          u={id:yeni.id,kaynak:null,kaynak_stok:null,kaynak_maliyet:null,tedarik_ref:null};
+        }
         if (!u || u.tedarik_ref || (u.kaynak && u.kaynak !== ad)) {
           hatalar.push({
             kod: r.kod,

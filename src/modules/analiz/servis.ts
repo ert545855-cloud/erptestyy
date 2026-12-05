@@ -334,6 +334,7 @@ const kdvsiz = (kurus: number) => Math.round(kurus / 1.2);
 export async function netKar(tx: Tx, r: { baslangic: string; bitis: string }) {
   const satirlar = satir<{
     id: string;
+    no: string;
     magaza_id: string;
     platform: string;
     magaza: string;
@@ -350,7 +351,7 @@ export async function netKar(tx: Tx, r: { baslangic: string; bitis: string }) {
     alis_fiyati_kurus: number | null;
   }>(
     await tx.execute(sql`
-      select es.id, es.magaza_id, m.platform, m.ad as magaza, es.uzak_durum, es.toplam_kurus, es.komisyon_kurus, es.kargo_kurus,
+      select es.id, coalesce(es.uzak_no, es.uzak_id) no, es.magaza_id, m.platform, m.ad as magaza, es.uzak_durum, es.toplam_kurus, es.komisyon_kurus, es.kargo_kurus,
              es.hizmet_kurus, es.kesinti_kaynagi, bs.urun_id, coalesce(u.ad, bs.aciklama) as urun, bs.miktar, bs.tutar_kurus, u.alis_fiyati_kurus
       from erp.eticaret_siparisleri es
       join erp.eticaret_magazalari m on m.id = es.magaza_id
@@ -358,11 +359,12 @@ export async function netKar(tx: Tx, r: { baslangic: string; bitis: string }) {
       left join erp.urunler u on u.id = bs.urun_id
       where es.durum <> 'hata'
         and (coalesce(es.tarih, es.created_at) at time zone 'Europe/Istanbul')::date between ${r.baslangic}::date and ${r.bitis}::date
-      order by es.id`),
+      order by coalesce(es.tarih,es.created_at) desc,es.id`),
   );
   const siparisler = new Map<string, typeof satirlar>();
   for (const s of satirlar) siparisler.set(s.id, [...(siparisler.get(s.id) ?? []), s]);
 
+  const detaylar: {id:string;no:string;magaza:string;gelir:number;maliyet:number;komisyon:number;kargo:number;hizmet:number;gercek:boolean;eksik:boolean}[]=[];
   const kanallar = new Map<string, KanalKari>();
   const urunler_ = new Map<string, UrunKari>();
   for (const [, liste] of siparisler) {
@@ -400,6 +402,7 @@ export async function netKar(tx: Tx, r: { baslangic: string; bitis: string }) {
     const komisyon = iade ? 0 : kdvsiz(ilk.komisyon_kurus);
     const kargo = kdvsiz(ilk.kargo_kurus);
     const hizmet = iade ? 0 : kdvsiz(ilk.hizmet_kurus);
+    if(detaylar.length<100) detaylar.push({id:ilk.id,no:ilk.no,magaza:ilk.magaza,gelir,maliyet,komisyon,kargo,hizmet,gercek:ilk.kesinti_kaynagi==="gercek",eksik:!iade && liste.some(s=>!s.urun_id || !s.alis_fiyati_kurus)});
     if (iade) k.iade++;
     else k.ciroKurus += ilk.toplam_kurus;
     k.gelirKurus += gelir;
@@ -440,7 +443,7 @@ export async function netKar(tx: Tx, r: { baslangic: string; bitis: string }) {
     { siparis: 0, gelirKurus: 0, maliyetKurus: 0, kesintiKurus: 0, netKurus: 0 },
   );
   return {
-    kanallar: kanalListesi,
+    detaylar, kanallar: kanalListesi,
     enKarli: [...urunListesi].sort((a, b) => b.netKurus - a.netKurus).slice(0, 15),
     zararEden: urunListesi.filter((u) => u.netKurus < 0).sort((a, b) => a.netKurus - b.netKurus).slice(0, 15),
     toplam: { ...toplam, marj: marj(toplam.netKurus, toplam.gelirKurus) },

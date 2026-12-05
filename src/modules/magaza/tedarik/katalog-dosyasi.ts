@@ -2,6 +2,8 @@ import { parseString } from "fast-csv";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { z } from "zod";
 export const eslemeSemasi = z.object({
+  urunAdi: z.string().trim().max(80).optional(),
+  gonderim: z.string().trim().max(80).optional(),
   kod: z.string().trim().min(1).max(80),
   fiyat: z.string().trim().min(1).max(80),
   stok: z.string().trim().min(1).max(80),
@@ -55,6 +57,7 @@ export async function katalogIncele(icerik: string, e: Esleme) {
   const hatalar: { kod: string; fiyat: string; stok: string; neden: string }[] =
     [];
   const gecerli: {
+    ad?: string;
     kod: string;
     stok: number;
     maliyet: number;
@@ -88,7 +91,7 @@ export async function katalogIncele(icerik: string, e: Esleme) {
       return;
     }
     kodlar.add(kod);
-    gecerli.push({ kod, stok: Number(stok), maliyet, fiyat });
+    gecerli.push({ ad:e.urunAdi ? String(r[e.urunAdi] ?? "").trim().slice(0,150) : undefined, kod, stok: Number(stok), maliyet, fiyat });
   });
   return { gecerli, hatalar };
 }

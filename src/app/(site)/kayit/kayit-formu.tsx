@@ -13,7 +13,7 @@ import { altAlanKontrol, kayitOl } from "./eylemler";
 
 type Form = z.input<typeof kayitSemasi>;
 
-export function KayitFormu({ kokAlan, yolModu, baslangicAdi }: { kokAlan: string; yolModu: boolean; baslangicAdi?: string }) {
+export function KayitFormu({ kokAlan, yolModu, baslangicAdi, taslakli }: { taslakli: boolean; kokAlan: string; yolModu: boolean; baslangicAdi?: string }) {
   const [mesaj, setMesaj] = useState<{ ok: boolean; metin: string } | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [altDurum, setAltDurum] = useState<{ musait: boolean; mesaj?: string } | null>(null);
@@ -40,9 +40,15 @@ export function KayitFormu({ kokAlan, yolModu, baslangicAdi }: { kokAlan: string
   const gonder = f.handleSubmit(() =>
     baslat(async () => {
       setMesaj(null);
-      const r = await kayitOl(f.getValues());
+      let taslak;
+      if (taslakli) {
+        try { taslak = JSON.parse(sessionStorage.getItem("dukian-vitrin") || "null"); } catch {}
+        if (!taslak) { setMesaj({ok:false,metin:"Taslak bu sekmede bulunamadı. Kendi ürününle dene sayfasına dönüp tekrar kaydet."}); return; }
+      }
+      const r = await kayitOl({...f.getValues(), taslak:taslak || undefined});
       if (r.ok && r.veri) {
         setMesaj({ ok: true, metin: r.mesaj ?? "Tamam" });
+        if(taslakli) sessionStorage.removeItem("dukian-vitrin");
         window.location.href = r.veri.yonlendir;
         return;
       }
@@ -56,6 +62,7 @@ export function KayitFormu({ kokAlan, yolModu, baslangicAdi }: { kokAlan: string
   const e = f.formState.errors;
   return (
     <form onSubmit={gonder} className="space-y-4" noValidate>
+      {taslakli && <p className="rounded-lg border p-3">Kayıtla birlikte fotoğrafın, ürünün ve fiyatın mağazana taslak olarak kaydedilir.</p>}
       {mesaj && <Uyari tur={mesaj.ok ? "basari" : "hata"}>{mesaj.metin}</Uyari>}
       <Alan etiket="Firma veya mağaza adı" ad="firmaAdi" hata={e.firmaAdi?.message}>
         <Girdi id="firmaAdi" autoComplete="organization" {...f.register("firmaAdi")} aria-invalid={!!e.firmaAdi} />

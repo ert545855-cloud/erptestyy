@@ -214,6 +214,11 @@ export default async function Analiz({
             <Istatistik etiket="Kanal kesintileri" deger={tl(v.kar.toplam.kesintiKurus)} alt="komisyon + kargo + hizmet (KDV hariç)" />
             <Istatistik etiket="Net kâr" deger={tl(v.kar.toplam.netKurus)} alt={`Marj %${v.kar.toplam.marj.toLocaleString("tr-TR")}`} />
           </div>
+          {v.kar.detaylar.length>0 && <section className="rounded-xl border p-4"><h2 className="font-bold">Son 100 pazaryeri siparişinin kârı</h2>{v.kar.detaylar.map(r=><details key={r.id} className="border-b py-2">
+            <summary className="cursor-pointer">{r.magaza} · {r.no} · {tl(r.gelir-r.maliyet-r.komisyon-r.kargo-r.hizmet)}</summary>
+            <p>İndirim sonrası net satış {tl(r.gelir)} · Ürün maliyeti {tl(r.maliyet)} · Komisyon {tl(r.komisyon)} · Kargo {tl(r.kargo)} · Hizmet {tl(r.hizmet)}</p>
+            <p>{r.gercek?"Kesintiler kanal ekstresinden":"Kesintiler tahmini"}{r.eksik?" · Ürün maliyeti eksik":""}</p>
+          </details>)}</section>}
           {v.kar.kanallar.some((x) => x.tahminiSiparis > 0 && x.komisyonKurus === 0) && (
             <Uyari tur="uyari">
               Bazı kanallarda komisyon ve kargo kesintisi girilmemiş; net kâr olduğundan yüksek görünür. Kanal sayfasındaki &quot;Kârlılık ayarları&quot;ndan ortalama komisyon ve kargo tutarını girin.

@@ -60,7 +60,7 @@ export async function middleware(req: NextRequest) {
     }
     if (yol.startsWith(`/f/${slug}`)) return devam();
     // Site sayfaları (ilk kurulum, davet, yasal metinler) yeniden yazılmaz
-    if (["/kayit", "/kvkk", "/kosullar"].includes(yol) || yol.startsWith("/davet/")) return devam();
+    if (["/dene", "/kar-hesapla", "/kayit", "/kvkk", "/kosullar"].includes(yol) || yol.startsWith("/davet/")) return devam();
     return yenidenYaz(`/f/${slug}${yol === "/" ? "" : yol}`);
   }
 

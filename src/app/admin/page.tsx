@@ -21,6 +21,8 @@ export default async function AdminOzet() {
         <Istatistik etiket="Ödemesi geciken" deger={String(o.sayilar.gecikmede)} />
         <Istatistik etiket="Salt okunur / askıda" deger={`${o.sayilar.salt_okunur} / ${o.sayilar.askida}`} />
       </div>
+      {o.donusum && <section className="mt-6 rounded-xl border p-5"><h2 className="font-bold">Ürünle deneme · Son 30 günde başlayanlar</h2>
+        <p>{o.donusum.onizleme} önizleme · {o.donusum.kayit} mağaza kaydı (%{Math.round(100*o.donusum.kayit/Math.max(1,o.donusum.onizleme))}) · {o.donusum.paylasim} mağaza ilk linkini kopyaladı veya WhatsApp’ı açtı (kayıtların %{Math.round(100*o.donusum.paylasim/Math.max(1,o.donusum.kayit))})</p></section>}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Kart>
           <KartBaslik><KartAdi>Denemesi 7 gün içinde bitecek</KartAdi></KartBaslik>

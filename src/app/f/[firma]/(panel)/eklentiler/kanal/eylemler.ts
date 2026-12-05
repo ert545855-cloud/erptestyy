@@ -37,6 +37,17 @@ async function hazirla(platformHam: FormDataEntryValue | null, eylem: "goruntule
   return { kanal, k, m, vt };
 }
 
+export async function trendyolOnizle() {
+  return islem(async () => {
+    const { kanal,m } = await hazirla("trendyol","duzenle");
+    if (!m) throw new KullaniciHatasi("Önce Trendyol bağlantısını kurun.");
+    for await (const sayfa of kanal.urunSayfalari(kimlikCoz(m),m.ayarlar)) {
+      if (sayfa.length) return sayfa.slice(0,20).map(({ad,sku,stok,fiyatKurus})=>({ad,sku,stok,fiyatKurus}));
+    }
+    return [];
+  });
+}
+
 export async function kanalKaydetEylemi(_: IslemSonucu | null, fd: FormData): Promise<IslemSonucu> {
   return islem(async () => {
     const { kanal, k, m } = await hazirla(fd.get("platform"), "duzenle");

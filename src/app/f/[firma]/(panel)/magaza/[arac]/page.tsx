@@ -9,6 +9,7 @@ import {
 } from "@/modules/kiraci/baglam";
 import { magazaBilgisi, katalog } from "@/modules/magaza/katalog";
 import type { Esleme } from "@/modules/magaza/tedarik/katalog-dosyasi";
+import { tl } from "@/lib/para";
 import { Kar } from "./kar";
 import { Editor } from "./editor";
 import { Uyarilar } from "./uyarilar";
@@ -48,7 +49,13 @@ export default async function Arac({
       const kaynaklar = await tx.execute<{ ad: string; esleme: Esleme }>(
         sql`select ad,esleme from erp.magaza_kaynaklari order by ad`,
       );
-      return <Aktarim kaynaklar={[...kaynaklar]} />;
+      const rows = await tx.execute<{ad:string;kod:string;kaynak:string;kalan:number;maliyet:number;tarih:string;gonderim:string|null}>(sql`
+        select u.ad,u.stok_kodu kod,m.kaynak,m.kaynak_kalan kalan,m.kaynak_maliyet maliyet,m.kaynak_tarih tarih,k.esleme->>'gonderim' gonderim
+        from erp.magaza_urunleri m join erp.urunler u on u.id=m.urun_id left join erp.magaza_kaynaklari k on k.ad=m.kaynak and k.firma_id=m.firma_id
+        where m.kaynak is not null and u.deleted_at is null order by m.kaynak_tarih desc,u.ad limit 100`);
+      return <><Aktarim kaynaklar={[...kaynaklar]} />{rows.length>0 && <section><h2>Son güncellenen 100 tedarikçi ürünü</h2>{rows.map(r=><article className="isletme-kart" key={r.kod}>
+        <strong>{r.ad} · {r.kod}</strong><p>{r.kaynak} · Maliyet {tl(r.maliyet)} · Kalan stok {r.kalan}</p>
+        <p>Stok güncellemesi {new Date(r.tarih).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"})} · Gönderim {r.gonderim || "belirtilmedi"}</p></article>)}</section>}</>;
     }
     const m = (await magazaBilgisi(tx)) ?? {
       ad: k.firma.ad,

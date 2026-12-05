@@ -112,6 +112,15 @@ export async function firmaKur(g: KayitGirdisi, meta: { ip: string | null }) {
       { firmaId, ad: "Metre", kisaltma: "M", ondalikli: true },
       { firmaId, ad: "Paket", kisaltma: "PK" },
     ]);
+    if (g.taslak) {
+      if (g.taslak.iz) await tx.execute(sql`insert into erp.vitrin_donusum(id,firma_id) values(${g.taslak.iz},${firmaId})
+        on conflict(id) do update set firma_id=excluded.firma_id where vitrin_donusum.firma_id is null`);
+      await tx.execute(sql`insert into erp.magazalar(firma_id,ad) values (${firmaId},${g.firmaAdi})`);
+      await tx.execute(sql`insert into erp.urunler(firma_id,ad,stok_kodu,birim_id,kdv_orani_id,satis_fiyati_kurus,gorsel_url)
+        select ${firmaId},${g.taslak.ad},'VIT-001',b.id,k.id,${g.taslak.kurus},${g.taslak.resim}
+        from erp.birimler b cross join erp.kdv_oranlari k where b.firma_id=${firmaId} and k.firma_id=${firmaId}
+        and b.kisaltma='ADET' and k.varsayilan`);
+    }
     await tx.insert(kasaHesaplari).values({ firmaId, tip: "kasa", ad: "Merkez Kasa" });
 
     // 6) Abonelik: deneme yok. Firma ilk ödemeyi yapana kadar yalnız abonelik sayfasını görür, ödemeden sonra

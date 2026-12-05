@@ -123,6 +123,7 @@ export function Vitrin({
               )
               .map((u) => (
                 <article
+                  id={"urun-"+u.id}
                   key={u.id}
                   className="overflow-hidden rounded-2xl border bg-card"
                 >

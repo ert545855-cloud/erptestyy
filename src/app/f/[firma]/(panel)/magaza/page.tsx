@@ -1,3 +1,4 @@
+import { SatisLinki } from "./satis-linki";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { Globe, Truck, Mail, CreditCard, Store } from "lucide-react";
@@ -42,6 +43,7 @@ export default async function Panel({
     join erp.belgeler b on b.id=s.belge_id left join erp.odeme_linkleri o on o.id=s.odeme_linki_id order by s.created_at desc limit 50`),
   }));
   const ayarlar = [
+    { ikon: Store, ad: "Trendyol kataloğunu bağla", yol: "/eklentiler/kanal/trendyol", goster: izinVar(k,"eklentiler") },
     { ikon: CreditCard, ad: "Kampanya ve fiyat analizi", yol: "/analiz/kampanya", goster: izinVar(k,"raporlar") },
     { ikon: CreditCard, ad: "Sipariş kârlılığı", yol: "/magaza/kar", goster: izinVar(k,"raporlar") },
     { ikon: Store, ad: "Vitrin tasarımı", yol: "/magaza/tasarim", goster: izinVar(k,"ayarlar","duzenle") },
@@ -179,7 +181,9 @@ export default async function Panel({
           </Link>
         )}
         {urunler.map((u) => (
-          <form action={urunKaydet} key={u.id} className="border-t py-3">
+          <div key={u.id} className="border-t py-3">
+          {m?.yayinda && u.yayinda && u.fiyat>0 && <SatisLinki url={new URL("/vitrin/"+firma+"#urun-"+u.id,env().APP_URL).href} ad={u.ad}/>}
+          <form action={urunKaydet}>
             <fieldset
               disabled={!yaz}
               className="flex flex-wrap items-center gap-3"
@@ -214,7 +218,7 @@ export default async function Panel({
               </label>
               <button className="rounded-lg border px-3 py-2">Kaydet</button>
             </fieldset>
-          </form>
+          </form></div>
         ))}
       </section>
     </div>

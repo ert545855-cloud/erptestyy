@@ -162,6 +162,13 @@
       "when": 1796250000021,
       "tag": "0022_siparis_kargo_gunu",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796250000022,
+      "tag": "0023_vitrin_donusum",
+      "breakpoints": true
     }
   ]
 }
