@@ -7,12 +7,13 @@ import "./site.css";
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Image
-      src="/dukian-logo.png"
+      src="/dukian-wordmark.png"
       alt="dükian.com"
-      width={360}
-      height={93}
-      priority
-      className={compact ? "h-7 w-auto bg-white object-contain" : "h-9 w-auto bg-white object-contain"}
+      width={1484}
+      height={382}
+      unoptimized
+      priority={!compact}
+      className={`block w-auto shrink-0 object-contain dark:invert ${compact ? "h-7" : "h-9"}`}
     />
   );
 }
