@@ -139,6 +139,13 @@ export async function kuyruguIsle(limit = 50): Promise<{ gonderilen: number; hat
   let hatali = 0;
   for (const { k, smtp } of bekleyenler) {
     try {
+      if (k.sablon === "dukian_tanitim_v1" && !k.firmaId) {
+        const izin = await sistemIslemi(tx=>tx.execute(sql`select 1 from erp.tanitim_alicilari where eposta=${k.alici} and cikis_at is null`));
+        if (!izin.length) {
+          await sistemIslemi(tx=>tx.update(epostaKuyrugu).set({durum:"iptal"}).where(eq(epostaKuyrugu.id,k.id)));
+          continue;
+        }
+      }
       const sistem = smtp ? null : await sistemSmtp();
       const tasiyici = smtp ? firmaSmtp(smtp) : sistem!.t;
       const gonderen = smtp ? `"${smtp.gonderenAd}" <${smtp.gonderenEposta}>` : sistem!.gonderen;

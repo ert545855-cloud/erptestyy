@@ -48,7 +48,7 @@ export async function middleware(req: NextRequest) {
     if (yol === "/") return yenidenYaz(vitrin);
     return new NextResponse("Bulunamadı", { status: 404 });
   }
-  if (yol === "/ornek-magaza" || yol.startsWith("/vitrin/") || yol.startsWith("/odeme/")) return devam();
+  if (yol.startsWith("/tanitim-tercihi/") || yol === "/ornek-magaza" || yol.startsWith("/vitrin/") || yol.startsWith("/odeme/")) return devam();
 
   // Doğrudan /f/... veya /admin/... erişimini subdomain modunda engelle (tek giriş noktası alt alan)
   if (mod === "single") {
