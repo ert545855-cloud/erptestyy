@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { AlarmClock, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PackageX, ReceiptText, TrendingUp, UserCheck, Wrench } from "lucide-react";
+import { Store, PackagePlus, ShoppingBag, ScanLine, AlarmClock, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PackageX, ReceiptText, TrendingUp, UserCheck, Wrench } from "lucide-react";
 import { kiraciGetir, kiraciOku, izinVar } from "@/modules/kiraci/baglam";
 import { anaSayfaOzeti } from "@/modules/raporlar/servis";
 import { arizaListesi, arizaOzeti } from "@/modules/ariza/servis";
@@ -171,28 +172,24 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-2xl border-l-4 border-l-[#dffa20] bg-[#11172c] px-5 py-6 text-white sm:px-7">
-        <div className="min-w-0">
-          <p className="mb-2 break-words text-sm text-slate-300">{k.firma.ad} · {tarihYazi(new Date())}</p>
-          <h1 className="break-words text-3xl font-semibold tracking-tight">Merhaba, {k.kullanici.ad.split(" ")[0]}</h1>
+      <header className="mb-5 overflow-hidden rounded-3xl border bg-card md:grid md:grid-cols-[1fr_14rem]">
+        <div className="min-w-0 space-y-3 p-5 sm:p-8">
+          <p className="text-sm font-medium text-muted-foreground">{k.firma.ad} · {tarihYazi(new Date())}</p>
+          <h1 className="baslik text-3xl font-bold tracking-tight sm:text-4xl">İşletme özeti</h1>
+          <div className="flex flex-wrap gap-2 yazdirma-gizle">
+            {izinVar(k,"satis") && <DugmeBaglanti href={t+"/siparis-masasi"} className="gap-2 bg-[#dffa20] text-slate-950 hover:bg-[#eaff74]"><ShoppingBag size={16}/>Sipariş masası</DugmeBaglanti>}
+            {izinVar(k,"satis") && <DugmeBaglanti tur="cerceve" href={t+"/magaza"}><Store size={16}/> Mağazamı yönet</DugmeBaglanti>}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2 yazdirma-gizle">
-          {izinVar(k, "satis") && <DugmeBaglanti href={`${t}/magaza`} className="bg-[#dffa20] text-slate-950 hover:bg-[#eaff74]">Mağazamı yönet</DugmeBaglanti>}
-          {!k.saltOkunur && izinVar(k, "satis", "olustur") && izinVar(k, "stok") && <DugmeBaglanti href={`${t}/pos`} className="bg-white/15 text-white hover:bg-white/25">Hızlı satış</DugmeBaglanti>}
-          {!k.saltOkunur && izinVar(k, "stok", "olustur") && <DugmeBaglanti href={`${t}/urunler/yeni`} className="bg-white/15 text-white hover:bg-white/25">Ürün ekle</DugmeBaglanti>}
-          {!k.saltOkunur && izinVar(k, "ariza", "olustur") && <DugmeBaglanti href={`${t}/ariza/yeni`} className="bg-white/15 text-white hover:bg-white/25">Yeni arıza kaydı</DugmeBaglanti>}
+        <div className="relative hidden overflow-hidden md:block">
+          <Image unoptimized src="/ticaret/katalog.webp" alt="" fill sizes="224px" className="object-cover" />
         </div>
       </header>
-
-      {ao && (
-        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Istatistik ikon={Wrench} etiket="Açık arıza / iş emri" deger={String(ao.acik)} alt={`${ao.atanmamis} atanmamış`} href={`${t}/ariza`} />
-          <Istatistik ikon={AlarmClock} etiket="Süresi aşılan" deger={String(ao.slaAsan)} alt="Hedef çözüm süresi geçti" href={`${t}/ariza`} />
-          <Istatistik ikon={UserCheck} etiket="Bana atanan" deger={String(ao.bana)} href={`${t}/ariza?atanan=ben`} />
-          <Istatistik ikon={CalendarClock} etiket="Bugünkü bakım" deger={String(ao.bugunBakim)} alt={`Bu ay ${ao.buAyCozulen} kayıt çözüldü`} href={`${t}/ariza?tur=bakim`} />
-        </div>
-      )}
-
+      <div className="mb-5 flex flex-wrap gap-2 yazdirma-gizle">
+        {!k.saltOkunur && izinVar(k,"stok","olustur") && <DugmeBaglanti tur="cerceve" href={t+"/urunler/yeni"}><PackagePlus size={16}/> Ürün ekle</DugmeBaglanti>}
+        {!k.saltOkunur && izinVar(k,"satis","olustur") && izinVar(k,"stok") && <DugmeBaglanti tur="cerceve" href={t+"/pos"}><ScanLine size={16}/> Hızlı satış</DugmeBaglanti>}
+        {!k.saltOkunur && izinVar(k,"ariza","olustur") && <DugmeBaglanti tur="cerceve" href={t+"/ariza/yeni"}><Wrench size={16}/> Yeni arıza kaydı</DugmeBaglanti>}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {izinVar(k, "satis") && (
           <Istatistik
@@ -219,6 +216,15 @@ export default async function AnaSayfa({ params }: { params: Promise<{ firma: st
           <Istatistik ikon={Landmark} etiket="Kasa + banka toplamı" deger={tl(o.kasaToplamKurus)} alt="Tüm kasa ve banka hesapları" href={`${t}/kasa`} />
         )}
       </div>
+
+      {ao && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Istatistik ikon={Wrench} etiket="Açık arıza / iş emri" deger={String(ao.acik)} alt={`${ao.atanmamis} atanmamış`} href={`${t}/ariza`} />
+          <Istatistik ikon={AlarmClock} etiket="Süresi aşılan" deger={String(ao.slaAsan)} alt="Hedef çözüm süresi geçti" href={`${t}/ariza`} />
+          <Istatistik ikon={UserCheck} etiket="Bana atanan" deger={String(ao.bana)} href={`${t}/ariza?atanan=ben`} />
+          <Istatistik ikon={CalendarClock} etiket="Bugünkü bakım" deger={String(ao.bugunBakim)} alt={`Bu ay ${ao.buAyCozulen} kayıt çözüldü`} href={`${t}/ariza?tur=bakim`} />
+        </div>
+      )}
 
       {raporGorur && izinVar(k, "satis") && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">

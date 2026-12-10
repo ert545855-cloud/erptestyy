@@ -122,6 +122,7 @@ export default async function PanelYerlesimi({ children, params }: P & { childre
         taban={k.taban}
         firmaAdi={k.firma.ad}
         logoUrl={k.tema.logoUrl ?? k.firma.logoUrl}
+        tercihAnahtari={`dukian-favoriler:${k.firma.id}:${k.kullanici.id}`}
         kullaniciAdi={k.kullanici.ad}
         rol={k.rol.ad}
         ustBant={bant}

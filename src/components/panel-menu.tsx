@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PanelGeri } from "./panel-geri";
 import { usePathname } from "next/navigation";
 import {
-  TrendingUp,
+  Star, TrendingUp,
   PackageCheck,
   LayoutDashboard,
   Boxes,
@@ -63,6 +63,7 @@ export type MenuOgesi = { etiket: string; yol: string; ikon: keyof typeof IKONLA
 export function PanelMenu({
   ogeler,
   taban,
+  tercihAnahtari,
   firmaAdi,
   logoUrl,
   kullaniciAdi,
@@ -74,6 +75,7 @@ export function PanelMenu({
 }: {
   ogeler: MenuOgesi[];
   taban: string;
+  tercihAnahtari?: string;
   firmaAdi: string;
   logoUrl?: string | null;
   kullaniciAdi: string;
@@ -123,8 +125,27 @@ export function PanelMenu({
     { ad: "Operasyon", ikonlar: ["urunler", "stok", "cariler", "kasa", "ariza", "bakim", "web"] },
     { ad: "Raporlama ve yönetim", ikonlar: ["raporlar", "analiz", "asistan", "bildirimler", "eklentiler", "ayarlar", "abonelik", "admin"] },
   ];
+  const [favoriler,setFavoriler] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const value = tercihAnahtari && JSON.parse(localStorage.getItem(tercihAnahtari) || "[]");
+      setFavoriler(Array.isArray(value) ? value.filter((v):v is string=>typeof v==="string") : []);
+    } catch { setFavoriler([]); }
+  },[tercihAnahtari]);
+  function favoriDegistir(yol:string) {
+    const yeni = favoriler.includes(yol) ? favoriler.filter(v=>v!==yol) : [...favoriler,yol];
+    setFavoriler(yeni);
+    if (tercihAnahtari) try { localStorage.setItem(tercihAnahtari,JSON.stringify(yeni)); } catch {}
+  }
+  const sabitlenenler=ogeler.filter(o=>favoriler.includes(o.yol));
   const menu = (
     <nav className="flex flex-col gap-0.5 p-3">
+      {tercihAnahtari && <div className="mb-3 rounded-xl border bg-background/60 p-2">
+        <p className="px-1 text-xs font-semibold text-muted-foreground">Favorilerim</p>
+        {sabitlenenler.map(o=><Link onClick={()=>setAcik(false)} key={o.yol} href={o.mutlak ? o.yol : taban+o.yol} className="mt-1 block rounded-lg px-2 py-2 text-sm font-medium hover:bg-accent">{o.etiket}</Link>)}
+        {aktifYol && <button type="button" onClick={()=>favoriDegistir(aktifYol)} aria-pressed={favoriler.includes(aktifYol)}
+          className="mt-1 flex w-full items-center gap-2 rounded-lg p-2 text-xs hover:bg-accent"><Star size={15} fill={favoriler.includes(aktifYol)?"currentColor":"none"}/>{favoriler.includes(aktifYol)?"Bu bölümü kaldır":"Bu bölümü sabitle"}</button>}
+      </div>}
       {bolumler.map((bolum) => {
         const satirlar = ogeler.filter(o => bolum.ikonlar.includes(o.ikon));
         if (!satirlar.length) return null;
@@ -210,6 +231,22 @@ export function PanelMenu({
     ...ogeler.map((o) => ({ etiket: o.etiket, yol: o.mutlak ? o.yol : `${taban}${o.yol}`, grup: "Sayfalar" })),
   ];
 
+  const mobilYollar = ["/", "/siparis-masasi", "/urunler", "/magaza"];
+  const mobilSekmeler = mobilYollar.flatMap(y => ogeler.filter(o => o.yol === y));
+  const mobilCubuk = (
+    <nav aria-label="Mobil hızlı gezinme" className="sticky bottom-0 z-20 mt-auto flex border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-sm lg:hidden yazdirma-gizle">
+      {mobilSekmeler.map(o => {
+        const Ikon = IKONLAR[o.ikon];
+        const secili = aktifYol === o.yol;
+        return <Link key={o.yol} href={taban + o.yol} aria-current={secili ? "page" : undefined}
+          className={cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs",secili ? "font-bold text-primary" : "text-muted-foreground")}>
+          <Ikon size={18}/>{o.yol === "/siparis-masasi" ? "Siparişler" : o.etiket}
+        </Link>;
+      })}
+      <button onClick={()=>setAcik(true)} className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs"><Menu size={18}/>Menü</button>
+    </nav>
+  );
+
   const mobilMenu = acik && (
     <dialog ref={cekmece} aria-label="Panel menüsü" onCancel={() => setAcik(false)}
       onClick={(e) => { if (e.target === e.currentTarget) setAcik(false); }}
@@ -282,6 +319,7 @@ export function PanelMenu({
           </div>
           {ustBant && <div className="mt-3 overflow-hidden rounded-2xl border px-2 lg:mx-0">{ustBant}</div>}
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:px-3">{children}</main>
+          {mobilCubuk}
         </div>
       </div>
     );
@@ -308,6 +346,7 @@ export function PanelMenu({
         </header>
         {ustBant}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+          {mobilCubuk}
       </div>
     </div>
   );
