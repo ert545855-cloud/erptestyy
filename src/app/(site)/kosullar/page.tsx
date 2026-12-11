@@ -10,7 +10,7 @@ export default function Kosullar() {
       <h2>1. Hizmet</h2>
       <p>Hizmet, aylık veya yıllık abonelikle sunulan bulut tabanlı bir ön muhasebe ve stok yönetim yazılımıdır.</p>
       <h2>2. Ödeme</h2>
-      <p>Hesap, paket seçilip ilk ödeme yapıldıktan sonra kullanıma açılır. Ödemeler iyzico üzerinden kayıtlı karttan otomatik tahsil edilir. Başarısız ödemede 7 gün ek süre tanınır; sonrasında hesap salt okunur moda geçer, veriler silinmez.</p>
+      <p>Bir aylık deneme davetiyle açılan mağazalarda ilk ay ücretsizdir. Deneme için kart gerekmez. Ücretli abonelik başlatmak için paket seçimi ve ödeme gerekir. Standart hesap, paket seçilip ilk ödeme yapıldıktan sonra kullanıma açılır. Ödemeler iyzico üzerinden kayıtlı karttan otomatik tahsil edilir. Başarısız ödemede 7 gün ek süre tanınır; sonrasında hesap salt okunur moda geçer, veriler silinmez.</p>
       <h2>3. Veriler</h2>
       <p>Sisteme girdiğiniz veriler size aittir. Dilediğiniz zaman dışa aktarabilirsiniz. Hizmet, mali belgelerin yasal geçerliliği (e-fatura vb.) konusunda ayrıca entegrasyon gerektirir; PDF çıktılar bilgi amaçlıdır.</p>
       <h2>4. İptal</h2>

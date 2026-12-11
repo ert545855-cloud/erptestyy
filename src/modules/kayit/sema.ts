@@ -27,6 +27,7 @@ export const sifreSemasi = z
   .regex(/\d/, "Şifre en az bir rakam içermeli");
 
 export const kayitSemasi = z.object({
+  davet: z.uuid().optional(),
   taslak: z.object({ iz:z.uuid().optional(), ad:z.string().trim().min(1).max(100), kurus:z.number().int().positive().max(999999900), resim:z.string().max(480000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/) }).optional(),
   firmaAdi: z.string().trim().min(2, "Firma adı en az 2 karakter olmalı").max(120, "Firma adı çok uzun"),
   altAlanAdi: altAlanAdiSemasi,

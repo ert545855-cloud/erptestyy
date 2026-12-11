@@ -127,7 +127,14 @@ export async function firmaKur(g: KayitGirdisi, meta: { ip: string | null }) {
     //    kurulum sihirbazında kullanacağı modülleri seçer. Faturalandırma kapalı kurulumda doğrudan aktif.
     const [pro] = await tx.select({ id: paketler.id }).from(paketler).where(eq(paketler.kod, "pro")).limit(1);
     if (!pro) throw new Error("Paketler tanımlı değil — migration'ları çalıştırın");
-    await tx.insert(abonelikler).values({ firmaId, paketId: pro.id, durum: env().BILLING_ENABLED ? "odeme_bekliyor" : "aktif" });
+    if (g.davet) {
+      const [davet] = await tx.execute(sql`update erp.tanitim_alicilari set kullanildi_at=now()
+        where davet_token=${g.davet} and eposta=${g.eposta.toLowerCase()} and kullanildi_at is null returning 1`);
+      if (!davet) throw new KayitHatasi("Davet kullanılmış veya e-posta adresinizle eşleşmiyor.", "eposta");
+      await tx.insert(abonelikler).values({firmaId,paketId:pro.id,durum:"deneme",denemeBitis:sql`now()+interval '1 month'`});
+    } else {
+      await tx.insert(abonelikler).values({ firmaId, paketId: pro.id, durum: env().BILLING_ENABLED ? "odeme_bekliyor" : "aktif" });
+    }
 
     // 7) Varsayılan açık eklentiler
     const acik = await tx.select({ kod: eklentiler.kod }).from(eklentiler).where(eq(eklentiler.varsayilanAcik, true));

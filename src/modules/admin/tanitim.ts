@@ -38,11 +38,12 @@ export async function tanitimOzet(){
 export async function davetHazirla(segment:Segment){
   const mesaj=davetler[segment];
   const dene=new URL("/dene",env().APP_URL).href;
+  const kayit=new URL("/kayit?davet=",env().APP_URL).href;
   const cikis=new URL("/tanitim-tercihi/",env().APP_URL).href;
   const govde=`<p>Merhaba,</p><p>${mesaj.metin}</p><p>Ürün fotoğrafınızı yükleyerek mobil vitrininizi kayıt olmadan görebilirsiniz.</p><p><a href="${dene}">Kendi ürününüzle deneyin</a></p><p>Dükian ekibi</p>`;
   return sistemIslemi(async tx=>{
     const kayitlar=await tx.execute(sql`insert into erp.eposta_kuyrugu(alici,konu,sablon,html)
-      select eposta,${mesaj.konu},'dukian_tanitim_v1',${govde}::text || '<p><a href="' || ${cikis}::text || cikis_token || '">Tanıtım e-postalarından ayrıl</a></p>'
+      select eposta,${mesaj.konu},'dukian_tanitim_v1',${govde}::text || '<p>Yeni mağazanız için bir ay ücretsiz deneme. Kart gerekmez.</p><p><a href="' || ${kayit}::text || davet_token || '">Bir aylık ücretsiz denememi başlat</a></p><p><a href="' || ${cikis}::text || cikis_token || '">Tanıtım e-postalarından ayrıl</a></p>'
       from erp.tanitim_alicilari where segment=${segment} and cikis_at is null on conflict do nothing returning 1`);
     return kayitlar.length;
   });
@@ -55,4 +56,9 @@ export async function tanitimDurdur(token:string){
     await tx.execute(sql`update erp.eposta_kuyrugu set durum='iptal' where firma_id is null and sablon='dukian_tanitim_v1' and alici=${alicilar[0].eposta} and durum='beklemede'`);
     return true;
   });
+}
+
+export async function saticiAdaylari() {
+  return sistemIslemi(tx=>tx.execute<{marka:string;eposta:string;kaynak:string;magaza:string}>(sql`
+    select marka,eposta,kaynak,magaza from erp.tanitim_adaylari order by marka`));
 }
